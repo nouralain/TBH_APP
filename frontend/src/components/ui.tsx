@@ -7,15 +7,18 @@ const cx = (...classes: (string | false | null | undefined)[]) => classes.filter
 
 /* ---------------- Button ---------------- */
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "stamp" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-  secondary: "bg-surface text-fg border border-border hover:bg-surface-2",
-  ghost: "text-fg hover:bg-surface-2",
-  danger: "bg-danger text-white hover:opacity-90",
+  /** ink on paper: the default action */
+  primary: "bg-fg text-bg hover:bg-fg/85",
+  /** stamp red: the one action a page most wants (e.g. "Get your link") */
+  stamp: "bg-accent text-accent-fg hover:bg-accent-hover",
+  secondary: "border border-fg/25 text-fg hover:border-fg/45 hover:bg-fg/5",
+  ghost: "text-fg hover:bg-fg/5",
+  danger: "bg-danger text-bg hover:opacity-90",
 };
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean };
 
@@ -65,7 +68,7 @@ type FieldProps = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-fg placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-60";
+  "w-full rounded-md border border-border bg-surface px-3 py-2.5 text-fg placeholder:text-muted/80 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-60";
 
 function FieldShell({
   id,
@@ -206,7 +209,8 @@ export function Toggle({
 /* ---------------- Layout bits ---------------- */
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cx("rounded-2xl border border-border bg-surface p-5 sm:p-6", className)}>{children}</div>;
+  // a sheet of letter paper
+  return <div className={cx("rounded-sm border border-border/60 bg-surface p-5 shadow-letter sm:p-8", className)}>{children}</div>;
 }
 
 type Tone = "error" | "success" | "info" | "warning";
@@ -220,7 +224,7 @@ const tones: Record<Tone, string> = {
 export function Alert({ tone = "info", children }: { tone?: Tone; children: React.ReactNode }) {
   if (!children) return null;
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-lg px-3 py-2 text-sm", tones[tone])}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-md px-3 py-2 text-sm", tones[tone])}>
       {children}
     </div>
   );
@@ -229,7 +233,7 @@ export function Alert({ tone = "info", children }: { tone?: Tone; children: Reac
 export function PageTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight">{children}</h1>
       {action}
     </div>
   );

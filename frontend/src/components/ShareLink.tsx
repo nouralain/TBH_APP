@@ -24,7 +24,7 @@ export function ShareLink({ username }: { username: string }) {
   };
 
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-2 p-1.5 ps-3">
+    <div className="flex items-center gap-2 rounded-sm border-[1.5px] border-dashed border-fg/30 bg-surface p-1.5 ps-3">
       <code className="min-w-0 flex-1 truncate text-sm" dir="ltr">
         {url}
       </code>

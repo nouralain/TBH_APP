@@ -102,8 +102,8 @@ function MessageView() {
           </div>
         </div>
 
-        <h1 className="text-xl font-semibold break-words">{message.title}</h1>
-        <p className="mt-3 whitespace-pre-line break-words leading-relaxed">{message.content}</p>
+        <h1 className="font-display text-2xl font-medium break-words">{message.title}</h1>
+        <p className="mt-4 font-display text-lg whitespace-pre-line break-words leading-relaxed">{message.content}</p>
 
         {isReceiver && (
           <div className="mt-6 flex flex-col gap-4 border-t border-border pt-5">
@@ -161,7 +161,7 @@ function MessageView() {
 
             {reporting && (
               <form
-                className="flex flex-col gap-3 rounded-xl bg-surface-2 p-4"
+                className="flex flex-col gap-3 rounded-md bg-surface-2 p-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   run("report", async () => {

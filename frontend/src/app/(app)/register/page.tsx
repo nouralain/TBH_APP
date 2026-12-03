@@ -96,7 +96,7 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto max-w-md">
       <Card>
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t("auth.register.title")}</h1>
+        <h1 className="mb-6 font-display text-3xl font-medium tracking-tight">{t("auth.register.title")}</h1>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Input label={t("field.userName")} hint={t("field.userName.hint")} autoComplete="name" {...field("userName")} />
           <Input label={t("field.email")} type="email" autoComplete="email" dir="ltr" {...field("email")} />

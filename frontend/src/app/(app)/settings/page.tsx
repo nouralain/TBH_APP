@@ -143,7 +143,7 @@ function Settings() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight">{t("settings.title")}</h1>
 
       <Section title={t("settings.share.title")}>
         {profile.username ? (
