@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0eee9;
+  --fg: #1c1b19;
+  --muted: #6b6862;
+  --border: #e3e0d8;
+  --accent: #5b4bdb;
+  --accent-hover: #4a3bc4;
+  --accent-soft: #ecebfc;
+  --accent-fg: #ffffff;
+  --danger: #c2372f;
+  --danger-soft: #fbeceb;
+  --success: #1f7a4d;
+  --success-soft: #e7f5ee;
+  --warning: #8a5a00;
+  --warning-soft: #fdf3dd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141412;
+    --surface: #1d1c1a;
+    --surface-2: #262522;
+    --fg: #ecebe7;
+    --muted: #a19e96;
+    --border: #34322e;
+    --accent: #8f83f0;
+    --accent-hover: #a59bf4;
+    --accent-soft: #2a2647;
+    --accent-fg: #14122b;
+    --danger: #f0807a;
+    --danger-soft: #3a1f1d;
+    --success: #6fd3a0;
+    --success-soft: #16301f;
+    --warning: #f0c46a;
+    --warning-soft: #33280f;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --font-sans: var(--font-geist-sans), "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+/* Arabic reads better a little larger and with more line height */
+html[lang="ar"] body {
+  font-size: 1.03rem;
+  line-height: 1.7;
+}
