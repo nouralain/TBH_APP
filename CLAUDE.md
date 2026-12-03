@@ -10,7 +10,7 @@ Monorepo, two apps, **no shared package**:
 
 | Part | Path | Stack | Port |
 |---|---|---|---|
-| API | repo root (`main.js`, `src/`) | Node 20+, Express 5, Mongoose 9 (MongoDB), Redis 6 client, Zod 4, JWT, bcrypt, nodemailer, helmet, cors. ES modules (`"type": "module"`), **plain JavaScript** | 3000 |
+| API | `backend/` (`main.js`, `src/`) | Node 20+, Express 5, Mongoose 9 (MongoDB), Redis 6 client, Zod 4, JWT, bcrypt, nodemailer, helmet, cors. ES modules (`"type": "module"`), **plain JavaScript** | 3000 |
 | Frontend | `frontend/` | Next.js 15 (App Router) + React 19 + TypeScript + Tailwind 4, `@react-oauth/google` | 3001 |
 
 `FE_Angular/` was the old frontend. It is deleted from disk but still tracked in git (unstaged deletions). Ignore it; don't restore it.
@@ -18,7 +18,7 @@ Monorepo, two apps, **no shared package**:
 ## Commands
 
 ```bash
-# API (repo root)
+# API (cd backend)
 npm install
 npm run dev            # NODE_ENV=development, node --watch
 npm start              # NODE_ENV=production
@@ -33,12 +33,12 @@ npm run lint
 ```
 
 - API needs **MongoDB and Redis running** — startup fails without either.
-- Env file is chosen by `NODE_ENV`: `.env.development` / `.env.production` (git-ignored). Template: `.env.example`. Frontend uses `frontend/.env.local` (template `frontend/.env.example`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
+- Env file is chosen by `NODE_ENV`: `backend/.env.development` / `backend/.env.production` (git-ignored; resolved from the cwd, so run npm scripts inside `backend/`). Template: `backend/.env.example`. Frontend uses `frontend/.env.local` (template `frontend/.env.example`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
 - `.claude/launch.json` defines `api` (3000) and `frontend` (3001) launch configs.
 - **There are no automated tests.** Verify by running the app / Postman (`TBH app.postman_collection.json`) and `npm run lint` + `npm run build` in `frontend/`.
 - `.claude/skills/` (perf-audit, release, variant) were copied from a different portfolio project and **do not apply here**. Don't invoke them.
 
-## Backend architecture
+## Backend architecture (paths relative to `backend/`)
 
 ```
 main.js                      app wiring: helmet → cors → json(10kb) → DB connect → global rate limit → routers → 404 → error handler → listen
