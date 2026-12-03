@@ -82,7 +82,7 @@ function ConfirmOtp() {
   return (
     <div className="mx-auto max-w-md">
       <Card>
-        <h1 className="mb-2 text-2xl font-semibold tracking-tight">{t("auth.otp.title")}</h1>
+        <h1 className="mb-2 font-display text-3xl font-medium tracking-tight">{t("auth.otp.title")}</h1>
         <p className="mb-6 text-sm text-muted">
           {t("auth.otp.body")}{" "}
           <bdi className="font-medium text-fg">{email}</bdi>

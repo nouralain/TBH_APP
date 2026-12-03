@@ -1,43 +1,52 @@
 @import "tailwindcss";
 
+/* `dark:` follows the data-theme attribute (set before paint in layout.tsx), not only the OS setting */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Paper & Post: light = paper and ink ---------- */
 :root {
-  --bg: #f7f6f3;
-  --surface: #ffffff;
-  --surface-2: #f0eee9;
-  --fg: #1c1b19;
-  --muted: #6b6862;
-  --border: #e3e0d8;
-  --accent: #5b4bdb;
-  --accent-hover: #4a3bc4;
-  --accent-soft: #ecebfc;
-  --accent-fg: #ffffff;
-  --danger: #c2372f;
-  --danger-soft: #fbeceb;
-  --success: #1f7a4d;
-  --success-soft: #e7f5ee;
-  --warning: #8a5a00;
-  --warning-soft: #fdf3dd;
+  color-scheme: light;
+  --bg: #f4efe4; /* paper */
+  --surface: #fbf8f1; /* letter */
+  --surface-2: #eee7d8;
+  --fg: #1f2a44; /* ink */
+  --muted: #5b6275;
+  --border: #ddd3c0;
+  --rule: rgb(31 42 68 / 0.07); /* ruled lines on the page */
+  --accent: #b43a2e; /* stamp red */
+  --accent-hover: #9a3026;
+  --accent-soft: #f3ddd5;
+  --accent-fg: #fbf8f1;
+  --danger: #a8261e;
+  --danger-soft: #f6dcd7;
+  --success: #2f6b4f;
+  --success-soft: #dceadf;
+  --warning: #7a5000;
+  --warning-soft: #f5e6c4;
+  --shadow-letter: 0 1px 0 rgb(31 42 68 / 0.06), 0 18px 40px -22px rgb(31 42 68 / 0.35);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141412;
-    --surface: #1d1c1a;
-    --surface-2: #262522;
-    --fg: #ecebe7;
-    --muted: #a19e96;
-    --border: #34322e;
-    --accent: #8f83f0;
-    --accent-hover: #a59bf4;
-    --accent-soft: #2a2647;
-    --accent-fg: #14122b;
-    --danger: #f0807a;
-    --danger-soft: #3a1f1d;
-    --success: #6fd3a0;
-    --success-soft: #16301f;
-    --warning: #f0c46a;
-    --warning-soft: #33280f;
-  }
+/* ---------- dark = night desk ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12182a;
+  --surface: #1b2338;
+  --surface-2: #232c44;
+  --fg: #ede6d6;
+  --muted: #a9a493;
+  --border: #2e3854;
+  --rule: rgb(237 230 214 / 0.045);
+  --accent: #e0806f;
+  --accent-hover: #ea9888;
+  --accent-soft: #3a2630;
+  --accent-fg: #12182a;
+  --danger: #f0807a;
+  --danger-soft: #3a1f1d;
+  --success: #7cc9a0;
+  --success-soft: #16302b;
+  --warning: #f0c46a;
+  --warning-soft: #33280f;
+  --shadow-letter: 0 1px 0 rgb(0 0 0 / 0.25), 0 18px 40px -20px rgb(0 0 0 / 0.7);
 }
 
 @theme inline {
@@ -57,11 +66,30 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
-  --font-sans: var(--font-geist-sans), "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+  /* Latin font first; Arabic glyphs fall through to the Arabic font of the same role */
+  --font-sans: var(--font-instrument), var(--font-plex-arabic), "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), var(--font-naskh), Georgia, serif;
+}
+
+@utility shadow-letter {
+  box-shadow: var(--shadow-letter);
+}
+
+/* Airmail envelope edge */
+@utility airmail {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--accent) 0 14px,
+    transparent 14px 22px,
+    var(--fg) 22px 36px,
+    transparent 36px 44px
+  );
 }
 
 body {
-  background: var(--bg);
+  background-color: var(--bg);
+  /* faint ruled lines, like writing paper */
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
   color: var(--fg);
   font-family: var(--font-sans);
 }
@@ -70,4 +98,10 @@ body {
 html[lang="ar"] body {
   font-size: 1.03rem;
   line-height: 1.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

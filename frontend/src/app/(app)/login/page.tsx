@@ -58,7 +58,7 @@ function Login() {
   return (
     <div className="mx-auto max-w-md">
       <Card>
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">{t("auth.login.title")}</h1>
+        <h1 className="mb-6 font-display text-3xl font-medium tracking-tight">{t("auth.login.title")}</h1>
         {params.get("registered") && (
           <div className="mb-4">
             <Alert tone="success">{t("auth.login.registered")}</Alert>

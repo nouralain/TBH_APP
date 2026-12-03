@@ -93,16 +93,19 @@ Layering per module: **router → validation(Zod) → controller → service →
 
 ```
 app/
-  page.tsx                  landing
-  register, confirm-otp, login
-  u/[username]/page.tsx     public "send a message" page (guest or logged in)
-  inbox, sent, messages/[id]
-  settings                  profile, share link, privacy toggle, unblock-all, logout all devices, delete account
-  layout.tsx, not-found.tsx, globals.css
-components/                 Navbar, MessageCard, Pagination, ShareLink, GoogleButton, RequireAuth, Providers, ui.tsx (Button, Input, Card, Alert, Toggle ...)
+  page.tsx                  landing (full width; EN/AR)
+  (app)/                    route group = every other page; its layout.tsx adds the narrow column (not part of the URL)
+    register, confirm-otp, login
+    u/[username]/page.tsx   public "send a message" page (guest or logged in)
+    inbox, sent, messages/[id]
+    settings                profile, share link, privacy toggle, unblock-all, logout all devices, delete account
+  layout.tsx                fonts (next/font) + pre-paint script for language AND theme
+  not-found.tsx, globals.css  design tokens (light + [data-theme="dark"]), shadow-letter / airmail utilities
+components/                 Navbar (lang + theme toggle), MessageCard, Paper (Postmark, Stamp, StampLabel), Pagination, ShareLink, GoogleButton, RequireAuth, Providers, ui.tsx (Button, Input, Card, Alert, Toggle ...)
 lib/
   api.ts                    fetch client: Bearer token, Accept-Language, ApiError, automatic token rotation (one refresh at a time, multi-tab aware)
   auth.tsx                  auth context (tokens in localStorage `tbh.accessToken` / `tbh.refreshToken`)
+  theme.tsx                 light/dark ThemeProvider (`tbh.theme`; follows the OS until the user picks)
   i18n.tsx + dictionary.ts  EN/AR dictionaries, `t(key)`, `errorText(err)`, RTL switching (`tbh.lang`)
   types.ts, validation.ts (mirrors backend Zod rules), otp.ts (resend countdown), useMessages.ts, format.ts
 ```
@@ -112,10 +115,10 @@ Conventions:
 - Every visible string goes through `t("key")` and must exist in **both** `en` and `ar` in `dictionary.ts` (typed `DictionaryKey`). Use logical Tailwind properties / respect `dir="rtl"`.
 - All HTTP goes through `api()` in `lib/api.ts`; never call `fetch` directly in pages. Types of API payloads live in `lib/types.ts`.
 - Client validation in `lib/validation.ts` must mirror `src/lib/utils/generalValidation.js` — the backend remains the source of truth.
-- **The visual design is going to be redone by the owner in the next stage.** Don't invest in styling polish unless asked; keep logic, i18n and API usage intact when restyling.
+- **Design: "Paper & Post"** (Epic G, branch `epic-g-redesign`): ruled-paper background, ink navy + stamp red, messages as letters with stamps/postmarks; dark = "night desk". Fonts: Fraunces + Noto Naskh Arabic (`font-display`), Instrument Sans + IBM Plex Sans Arabic (`font-sans`). Use the color tokens (`bg-surface`, `text-muted`, `text-accent` ...), never raw hex, so both themes work. Italic is for Latin only: add `rtl:not-italic`. Button variants: `primary` (ink), `stamp` (the page's main call to action), `secondary`, `ghost`, `danger`. Avoid generic "AI" UI tropes (purple accents, gradient washes, numbered feature cards).
 
 ## Git / workflow
-- Work is organised in epics (see [TICKETS.md](TICKETS.md)); each epic = branch `epic-<letter>-<name>` → PR into `main`. Epics A–E (backend) are done and merged; **Epic F (frontend) is in progress on `epic-f-frontend`**. Remaining F items: F5 "sent messages" originally mentioned editing, but messages are immutable now (B5), so Sent is read-only; F6 profile/settings exists.
+- Work is organised in epics (see [TICKETS.md](TICKETS.md)); each epic = branch `epic-<letter>-<name>` → PR into `main`. Epics A–E (backend), F (Next.js frontend) and G ("Paper & Post" redesign) are done and merged. Sent is read-only because messages are immutable (B5).
 - Commit style: `feat: Epic X - short description`. Don't commit `.env.*`. Don't commit or push unless asked.
 - Update TICKETS.md notes when finishing a ticket (the project keeps a "decisions" blockquote per epic).
 - `todo.txt` is the original assignment brief (historical; parts like edit endpoints were intentionally dropped).

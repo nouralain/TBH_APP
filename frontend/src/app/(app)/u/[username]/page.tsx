@@ -184,7 +184,7 @@ export default function SendMessagePage() {
               onChange={(e) => setContent(e.target.value)}
             />
 
-            <div className="rounded-xl bg-surface-2 p-4">
+            <div className="rounded-md bg-surface-2 p-4">
               <Toggle
                 label={t("send.anonymous")}
                 checked={isAnonymous}
