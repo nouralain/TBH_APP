@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development node --watch .",
     "start": "cross-env NODE_ENV=production node .",
-    "migrate:receiverId": "cross-env NODE_ENV=development node scripts/migrate-receiverId.js"
+    "migrate:receiverId": "cross-env NODE_ENV=development node scripts/migrate-receiverId.js",
+    "seed:dev": "cross-env NODE_ENV=development node scripts/seed-dev-users.js"
   },
   "keywords": [],
   "author": "",

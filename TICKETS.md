@@ -235,6 +235,32 @@ List of messages I sent with edit/replace (within edit window).
 ### F6. Profile / settings — P2 · M
 Update profile, copy share link, privacy toggles (accept anonymous messages), delete account.
 
+> **Decisions (Epic F)**
+> - Angular app (`FE_Angular/`) replaced by `frontend/` (Next.js 15, React 19, Tailwind 4, TypeScript).
+> - **F5:** Sent is read-only, because messages are immutable since B5 (no edit/replace).
+> - Tokens in localStorage; `api()` rotates the pair once the access token expires (one refresh at a time, multi-tab aware).
+
+## Epic G — Redesign "Paper & Post"
+
+### G1. Design direction — P1 · S
+Three directions previewed (Paper & Post, Mashrabiya, Corkboard); **Paper & Post** chosen.
+
+### G2. Theme + light/dark mode — P1 · M
+Design tokens for paper (light) and "night desk" (dark), `data-theme` on `<html>`, toggle in the navbar, no flash on load.
+
+### G3. Landing page (EN/AR) — P1 · M
+Hero with stamped letter, "how a message travels", privacy promises, closing call to action.
+
+### G4. Restyle shared components — P1 · M
+Buttons, fields, cards as letter paper, message cards with stamp labels, navbar with airmail edge.
+
+> **Decisions (Epic G)**
+> - Fonts: Fraunces + Noto Naskh Arabic (headings), Instrument Sans + IBM Plex Sans Arabic (text), via `next/font`.
+> - Theme follows the OS until the user picks; the choice is saved as `tbh.theme`.
+> - All pages except the landing page moved into the `(app)` route group (same URLs) so the landing page can be full width.
+> - Privacy copy on the landing page only promises what the backend enforces (anonymity, hashed guest IPs, immutable messages).
+> - Not yet custom-designed: send page `/u/[username]`, settings, auth forms (they use the new tokens and components).
+
 ---
 
 ## Open questions (need your answers before I start)
