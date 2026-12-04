@@ -1,18 +1,8 @@
 {
   "info": {
     "name": "TBH app",
-    "description": "Set baseUrl, run Auth > login (stores the tokens), every other request sends Bearer {{accessToken}}.",
+    "description": "Set baseUrl, run Auth > login: the API sets httpOnly cookies and Postman sends them automatically.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{accessToken}}",
-        "type": "string"
-      }
-    ]
   },
   "item": [
     {
@@ -51,9 +41,6 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": []
@@ -91,9 +78,6 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": []
@@ -131,9 +115,6 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": []
@@ -171,27 +152,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const data = pm.response.json().data;",
-                  "if (data && data.accessToken) {",
-                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
-                  "  pm.collectionVariables.set('refreshToken', data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "signup with google",
@@ -226,27 +189,9 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const data = pm.response.json().data;",
-                  "if (data && data.accessToken) {",
-                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
-                  "  pm.collectionVariables.set('refreshToken', data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -274,9 +219,6 @@
                 "public",
                 "{{username}}"
               ]
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": []
@@ -366,7 +308,7 @@
           "response": []
         },
         {
-          "name": "rotate token (refresh token)",
+          "name": "rotate token (refresh cookie)",
           "request": {
             "method": "POST",
             "header": [
@@ -385,34 +327,9 @@
                 "users",
                 "rotate-token"
               ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{refreshToken}}",
-                  "type": "string"
-                }
-              ]
             }
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const data = pm.response.json().data;",
-                  "if (data && data.accessToken) {",
-                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
-                  "  pm.collectionVariables.set('refreshToken', data.refreshToken);",
-                  "}"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "logout",
@@ -561,9 +478,6 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": []
@@ -871,14 +785,6 @@
     },
     {
       "key": "noteId",
-      "value": ""
-    },
-    {
-      "key": "accessToken",
-      "value": ""
-    },
-    {
-      "key": "refreshToken",
       "value": ""
     }
   ]

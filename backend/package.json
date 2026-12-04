@@ -7,6 +7,7 @@
     "dev": "cross-env NODE_ENV=development node --watch .",
     "start": "cross-env NODE_ENV=production node .",
     "test": "node --test",
+    "smoke": "cross-env NODE_ENV=development node --experimental-transform-types --no-warnings scripts/smoke-api.js",
     "migrate:emails": "cross-env NODE_ENV=development node scripts/migrate-lowercase-email.js",
     "migrate:receiverId": "cross-env NODE_ENV=development node scripts/migrate-receiverId.js",
     "seed:dev": "cross-env NODE_ENV=development node scripts/seed-dev-users.js"
@@ -17,6 +18,7 @@
   "type": "module",
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "cross-env": "^10.1.0",
     "dotenv": "^17.4.2",
