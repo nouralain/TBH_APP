@@ -233,6 +233,23 @@ try {
   check("revoked session signs out and clears cookies", error.status === 401 && !web.hasSession() && !browser.jar.tbh_access)
   globalThis.fetch = realFetch
 
+  console.log("\n--- password reset")
+  const owner = new Client()
+  await login(owner, D)
+  const forgetful = new Client()
+  const newPassword = "N3w-Secret-pass"
+  const reset = (otp) => forgetful.req("POST", "/api/auth/reset-password", { email: D.email, otp, password: newPassword, confirmPassword: newPassword })
+  // only an unknown address here: a real account would be sent a real email
+  await is("forgot-password unknown email", forgetful.req("POST", "/api/auth/forgot-password", { email: mail("nobody") }), 200)
+  await is("reset without a code", reset("123456"), 400)
+  await redis.set(`User::${D.email}::${EmailSubject.resetPassword}`, await hash({ plainText: "654321" }), { EX: 600 })
+  await is("reset wrong code", reset("000000"), 400)
+  await is("reset right code", reset("654321"), 200)
+  await is("reset code works once", reset("654321"), 400)
+  await is("old session revoked by reset", owner.req("GET", "/api/users/profile"), 401)
+  await is("old password rejected", login(new Client(), D), 401)
+  await is("new password works", login(new Client(), D, newPassword), 200)
+
   console.log("\n--- delete account")
   const leaving = new Client()
   await login(leaving, Bob)

@@ -286,3 +286,13 @@ See the chat — I'll update this file with your decisions.
 > - CSRF: SameSite=Lax plus the CORS origin allow-list, which rejects the request before any route.
 > - Frontend and API must be on the same site in production.
 > - Existing sessions end once on deploy (users log in again).
+
+---
+
+## Forgot password (branch `feat/forgot-password`)
+
+> **Decisions**
+> - 6-digit code by email (10 min, single use, 5 guesses), not a reset link: reuses the sign-up OTP pattern.
+> - Neither endpoint reveals whether an account exists; the email is sent in the background.
+> - Google accounts have no password, so they get no code.
+> - A successful reset ends every session.
