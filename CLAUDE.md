@@ -58,7 +58,7 @@ src/pkg/services/            thin mongoose.services.js / redis.services.js wrapp
 Layering per module: **router → validation(Zod) → controller → service → model**. Controllers are thin and call `successResponse`; services hold the business rules and throw exception classes. Use the `pkg/services` wrappers (`findOne`, `createOne`, `find` ...) like the existing services do.
 
 ### Routes (all under `/api`)
-- `auth`: `POST /register`, `/confirm-otp`, `/resend-otp`, `/login`, `/signup-with-google`
+- `auth`: `POST /register`, `/confirm-otp`, `/resend-otp`, `/login`, `/signup-with-google`, `/forgot-password`, `/reset-password`
 - `users`: `GET /public/:username` (no auth), `GET /profile`, `PATCH /`, `DELETE /`, `DELETE /blocked`, `POST /logout`, `POST /rotate-token` (refresh token)
 - `messages`: `POST /` (optional auth), `GET /`, `GET /paginate-sort`, `GET /note-by-content`, `GET /:id`, `DELETE /:noteId`, `POST|DELETE /:noteId/block-sender`, `POST /:noteId/report`
 - **Static message routes must be declared before `/:id`** (Express matches in order).
@@ -90,6 +90,7 @@ Layering per module: **router → validation(Zod) → controller → service →
 ## Security / limits cheat-sheet
 - Account rules live in `backend/src/lib/utils/accountRules.js` (password 8–64 chars / 72 bytes, common-password and reserved-username lists), mirrored in `frontend/src/lib/validation.ts`. Delete account: 5 tries / 15 min. Send limit counts only requests that pass validation.
 - Global 100 req/min/IP · send message: guest 5/10 min (IP), user 20/10 min · per sender→receiver 3/hour · register & resend-OTP 5/hour/IP · Google sign-up 20/15 min/IP
+- Password reset: code lives 10 min, 5 guesses, 1 email/min and 3/hour per address (silent); forgot 5/hour/IP, reset 20/15 min/IP. Responses never reveal whether an account exists; success sets `credentialsChangedAt`.
 - Login: 5 failures per email+IP → locked 15 min. OTP: 6 digits, TTL 120 s, 5 wrong guesses → OTP deleted; max 3 resends.
 - Body limit 10 kb (413). helmet on. CORS allow-list from `CORS_ORIGINS` (empty = `http://localhost:3001` in dev, none in prod; it is also the CSRF check for cookie auth; no-Origin tools like Postman always pass). Set `TRUST_PROXY` behind a proxy.
 - Validation errors: Mongoose `CastError`/`ValidationError` → 400, `VersionError`/duplicate key → 409.
@@ -100,7 +101,7 @@ Layering per module: **router → validation(Zod) → controller → service →
 app/
   page.tsx                  landing (full width; EN/AR)
   (app)/                    route group = every other page; its layout.tsx adds the narrow column (not part of the URL)
-    register, confirm-otp, login
+    register, confirm-otp, login, forgot-password
     u/[username]/page.tsx   public "send a message" page (guest or logged in)
     inbox, sent, messages/[id]
     settings                profile, share link, privacy toggle, unblock-all, logout all devices, delete account

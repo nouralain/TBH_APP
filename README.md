@@ -222,6 +222,8 @@ A ready-made **Postman collection** is included: import [`TBH app.postman_collec
 | POST | `/confirm-otp` | `email`, `otp` → creates the account |
 | POST | `/resend-otp` | `email` |
 | POST | `/login` | `email`, `password` → sets the auth cookies |
+| POST | `/forgot-password` | `email` → emails a reset code (same answer for unknown emails) |
+| POST | `/reset-password` | `email`, `otp`, `password`, `confirmPassword` → new password, ends all sessions |
 | POST | `/signup-with-google` | `idToken` → sets the auth cookies |
 | POST | `/clear-session` | none → deletes the auth cookies |
 
