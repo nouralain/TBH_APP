@@ -75,7 +75,7 @@ function Inbox() {
           aria-label={t("inbox.search")}
           className="w-full rounded-lg border border-border bg-surface px-3 py-2 placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none sm:max-w-xs"
         />
-        {data && <span className="text-sm text-muted">{t("inbox.count", { total: data.total })}</span>}
+        {data && <span className="text-sm text-muted">{data.total === 1 ? t("inbox.countOne") : t("inbox.count", { total: data.total })}</span>}
       </div>
 
       <div className="mb-4 flex flex-col gap-2">

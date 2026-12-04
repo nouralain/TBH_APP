@@ -55,6 +55,9 @@ const globalErrorHandler = (err, req, res, next) => {
     return res.status(err.statusCode).json({ status: err.statusCode < 500 ? "fail" : "error", ...body });
   }
 
+  // a broken percent-encoding in the URL (ex: /%E0%A4%A) is the client's mistake, not a server error
+  if (err instanceof URIError) return fail(res, 400, { message: t(errorTranslation, "badRequest", lang) });
+
   const mapped = mapDatabaseError(err, lang);
   if (mapped) {
     const { statusCode, ...body } = mapped;

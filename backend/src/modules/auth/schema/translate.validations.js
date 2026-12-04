@@ -13,6 +13,10 @@ export const validationTranslation = {
         regex: {
             [languagesEnum.AR]: "الرجاء إدخال الاسم الأول والأخير",
            [languagesEnum.EN]: "Please enter your first and last name"
+        },
+        symbols: {
+            [languagesEnum.AR]: "لا يمكن أن يحتوي الاسم على < أو >",
+           [languagesEnum.EN]: "Names can't contain < or >"
         }
     },
     email: {
@@ -31,8 +35,12 @@ export const validationTranslation = {
            [languagesEnum.EN]: "Password must be at least 8 characters"
         },
         max: {
-            [languagesEnum.AR]: "لا يمكن أن تتجاوز كلمة المرور 16 حرفًا",
-           [languagesEnum.EN]: "Password cannot exceed 16 characters"
+            [languagesEnum.AR]: "كلمة المرور طويلة جدًا (الحد الأقصى 64 حرفًا)",
+           [languagesEnum.EN]: "Password is too long (64 characters at most)"
+        },
+        common: {
+            [languagesEnum.AR]: "كلمة المرور شائعة جدًا، اختر كلمة أخرى",
+           [languagesEnum.EN]: "This password is too common, choose another one"
         }
     },
     phone: {
@@ -73,6 +81,10 @@ export const validationTranslation = {
         regex: {
             [languagesEnum.AR]: "اسم المستخدم يقبل الحروف الإنجليزية الصغيرة والأرقام و _ و . فقط",
            [languagesEnum.EN]: "Username can only contain lowercase letters, numbers, _ and ."
+        },
+        reserved: {
+            [languagesEnum.AR]: "اسم المستخدم هذا غير متاح",
+           [languagesEnum.EN]: "This username is not available"
         }
     },
     confirmPassword: {

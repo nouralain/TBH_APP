@@ -41,6 +41,14 @@ export const updateSchema = (lang) => z.object({ body: updateBody(lang) });
 export const publicProfileSchema = (lang) =>
   z.object({
     params: z.strictObject({
-      username: generalValidationFields.username(lang),
+      username: z.string().trim().toLowerCase().min(3).max(30).regex(/^[a-z0-9_.]+$/),
+    }),
+  });
+
+// DELETE /api/users -> { password } (Google accounts have none, they must have logged in recently)
+export const deleteAccountSchema = () =>
+  z.object({
+    body: z.strictObject({
+      password: z.string().max(128).optional(),
     }),
   });

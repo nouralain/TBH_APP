@@ -29,7 +29,7 @@ const validate = (form: Form): Errors => {
   };
   set("userName", checks.userName(form.userName));
   set("email", checks.email(form.email));
-  set("password", checks.password(form.password));
+  set("password", checks.newPassword(form.password));
   if (form.password !== form.confirmPassword) errors.confirmPassword = "validation.confirmPassword";
   set("phone", checks.phone(form.phone));
   set("age", checks.age(form.age));

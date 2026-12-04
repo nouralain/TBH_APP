@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { genderEnum } from "../enum/gender.enum.js";
+import { PASSWORD_MAX, PASSWORD_MAX_BYTES, RESERVED_USERNAMES, isCommonPassword } from "./accountRules.js";
 import { validationTranslation } from "../../modules/auth/schema/translate.validations.js";
 
 /** Returns true when password and confirmPassword match. Use with .refine(fn, { message, path }). */
@@ -13,13 +14,17 @@ export const generalValidationFields = {
             .trim()
             .min(3, t.min[lang])
             .max(30, t.max[lang])
-            .regex(/^\S+\s+\S+$/, t.regex[lang]);
+            .regex(/^\S+\s+\S+$/, t.regex[lang])
+            .regex(/^[^<>]*$/, t.symbols[lang]);
     },
 
     email: (lang) => {
         const t = validationTranslation.email;
+        // trimmed + lowercased first -> "Nour@x.com" and "nour@x.com" are the same account
         return z
             .string()
+            .trim()
+            .toLowerCase()
             .email(t.invalid[lang])
             .min(1, t.required[lang]);
     },
@@ -29,8 +34,14 @@ export const generalValidationFields = {
         return z
             .string()
             .min(8, t.min[lang])
-            .max(16, t.max[lang]);
+            .max(PASSWORD_MAX, t.max[lang])
+            .refine((value) => Buffer.byteLength(value) <= PASSWORD_MAX_BYTES, t.max[lang]);
     },
+
+    // for CHOOSING a password (signup). login uses "password" so old accounts can still get in
+    newPassword: (lang) =>
+        generalValidationFields.password(lang)
+            .refine((value) => !isCommonPassword(value), validationTranslation.password.common[lang]),
 
     phone: (lang) => {
         const t = validationTranslation.phone;
@@ -64,7 +75,8 @@ export const generalValidationFields = {
             .toLowerCase()
             .min(3, t.min[lang])
             .max(30, t.max[lang])
-            .regex(/^[a-z0-9_.]+$/, t.regex[lang]);
+            .regex(/^[a-z0-9_.]+$/, t.regex[lang])
+            .refine((value) => !RESERVED_USERNAMES.has(value), t.reserved[lang]);
     },
     otp: (lang) => {
         const t = validationTranslation.otp;

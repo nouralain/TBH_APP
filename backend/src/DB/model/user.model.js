@@ -24,7 +24,9 @@ const userScheme = new Schema({
     email:{
         type:String,
         required:true,
-        unique:true
+        unique:true,
+        lowercase:true,
+        trim:true
     },
     // public handle used in the share link: /u/nour_4821
     // - unique: two users can't have the same username

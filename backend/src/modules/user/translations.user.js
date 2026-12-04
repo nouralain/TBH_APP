@@ -43,6 +43,14 @@ export const translations ={
         EN: "At least one field must be provided for update",
         AR: "يجب إرسال حقل واحد على الأقل للتعديل"
     },
+    WRONG_PASSWORD: {
+        EN: "Wrong password",
+        AR: "كلمة المرور غير صحيحة"
+    },
+    LOGIN_AGAIN: {
+        EN: "For your safety, log out, sign in again, then delete your account",
+        AR: "لحمايتك، سجّل الخروج ثم ادخل من جديد قبل حذف الحساب"
+    },
     ALL_DEVICES_INVALID: {
         EN: "allDevices must be true or false",
         AR: "يجب أن تكون قيمة allDevices صح أو خطأ"
