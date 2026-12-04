@@ -43,7 +43,7 @@ The repository contains two apps:
 
 | App | Location | Description |
 |---|---|---|
-| **API** | repo root | REST API built with Express 5, MongoDB and Redis |
+| **API** | `backend/` | REST API built with Express 5, MongoDB and Redis |
 | **Web** | [`frontend/`](frontend) | Next.js 15 (App Router) client with English / Arabic (RTL) support |
 
 ## Features
@@ -118,17 +118,17 @@ The API is organised in feature modules (`auth`, `user`, `message`), each with i
 ```bash
 git clone https://github.com/<your-username>/TBH.git
 cd TBH
-npm install
+cd backend && npm install && cd ..
 cd frontend && npm install && cd ..
 ```
 
 ### 2. Configure the API
 
 ```bash
-cp .env.example .env.development   # then fill in the values
+cp backend/.env.example backend/.env.development   # then fill in the values
 ```
 
-The env file is selected by `NODE_ENV` (`.env.development` or `.env.production`). See [Environment variables](#environment-variables).
+The env file is selected by `NODE_ENV` (`backend/.env.development` or `backend/.env.production`). See [Environment variables](#environment-variables).
 
 ### 3. Configure the frontend
 
@@ -145,6 +145,7 @@ cp frontend/.env.example frontend/.env.local
 
 ```bash
 # terminal 1 — API on :3000
+cd backend
 npm run dev
 
 # terminal 2 — web app on :3001
@@ -159,6 +160,7 @@ Open <http://localhost:3001>.
 Seed two confirmed test accounts (development only — the script refuses to run in production):
 
 ```bash
+cd backend
 npm run seed:dev
 ```
 
@@ -170,7 +172,7 @@ npm run seed:dev
 ### Production
 
 ```bash
-npm start                                  # API, NODE_ENV=production
+cd backend && npm start                    # API, NODE_ENV=production
 cd frontend && npm run build && npm start  # web app
 ```
 
@@ -206,7 +208,7 @@ Base URL: `http://localhost:3000/api`
 
 - **Authentication:** send `Authorization: Bearer <accessToken>`.
 - **Language:** `Accept-Language: en` or `ar`.
-- **Success envelope:** `{ status, message, data }`.
+- **Success envelope:** `{ message, success, data }`.
 - **Sessions:** the access and refresh token of one login share a session id. `POST /users/logout` ends it; `{ "allDevices": true }` ends every session; `POST /users/rotate-token` (with the **refresh** token, once the access token has expired) returns a new pair and revokes the old one.
 
 A ready-made **Postman collection** is included: import [`TBH app.postman_collection.json`](TBH%20app.postman_collection.json), set `baseUrl`, and run **login** — it stores the tokens automatically.
@@ -228,7 +230,7 @@ A ready-made **Postman collection** is included: import [`TBH app.postman_collec
 | GET | `/public/:username` | – | Public profile for the share page |
 | GET | `/profile` | access | Own profile, phone decrypted |
 | PATCH | `/` | access | Any of `userName`, `username`, `phone`, `age`, `gender`, `allowAnonymousMessages` |
-| DELETE | `/` | access | Deletes the account and received messages; sent messages stay, anonymized |
+| DELETE | `/` | access | Deletes the account and received messages; sent messages stay, anonymized. Body `{ password }`; Google accounts instead need a login from the last 5 minutes |
 | DELETE | `/blocked` | access | Unblock everyone |
 | POST | `/logout` | access | `{ allDevices?: boolean }` |
 | POST | `/rotate-token` | refresh | New token pair |
@@ -283,18 +285,16 @@ In production a `500` never exposes internal details.
 
 ```
 TBH/
-├── main.js                  # App entry: middleware, routers, error handling
-├── src/
-│   ├── config.js            # Env loading
-│   ├── DB/                  # Mongo connection + User / Message models
-│   ├── cache/               # Redis connection
-│   ├── modules/
-│   │   ├── auth/            # register, OTP, login, Google sign-in
-│   │   ├── user/            # profile, public profile, block list, sessions
-│   │   └── message/         # send, inbox, search, delete, block, report
-│   ├── lib/                 # middlewares, utils, enums
-│   └── pkg/                 # errors, security (hash/encrypt/JWT), service wrappers
-├── scripts/                 # seed-dev-users, migrate-receiverId
+├── backend/                 # Express API
+│   ├── main.js              # App entry: middleware, routers, error handling
+│   ├── src/
+│   │   ├── config.js        # Env loading
+│   │   ├── DB/              # Mongo connection + User / Message models
+│   │   ├── cache/           # Redis connection
+│   │   ├── modules/         # auth, user, message (router/controller/service/schema)
+│   │   ├── lib/             # middlewares, utils, enums
+│   │   └── pkg/             # errors, security (hash/encrypt/JWT), service wrappers
+│   └── scripts/             # seed-dev-users, migrate-receiverId
 ├── frontend/                # Next.js 15 app
 │   └── src/
 │       ├── app/             # pages: landing, register, confirm-otp, login,
@@ -309,10 +309,10 @@ TBH/
 
 | Where | Command | Purpose |
 |---|---|---|
-| root | `npm run dev` | API in development mode with auto-reload |
-| root | `npm start` | API in production mode |
-| root | `npm run seed:dev` | Create `alice` / `bob` test accounts (dev only) |
-| root | `npm run migrate:receiverId` | One-off migration for databases created before the `receiverId` rename |
+| `backend/` | `npm run dev` | API in development mode with auto-reload |
+| `backend/` | `npm start` | API in production mode |
+| `backend/` | `npm run seed:dev` | Create `alice` / `bob` test accounts (dev only) |
+| `backend/` | `npm run migrate:receiverId` | One-off migration for databases created before the `receiverId` rename |
 | `frontend/` | `npm run dev` | Web app on port 3001 |
 | `frontend/` | `npm run build` / `npm start` | Production build / server |
 | `frontend/` | `npm run lint` | ESLint |

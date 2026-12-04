@@ -265,3 +265,14 @@ Buttons, fields, cards as letter paper, message cards with stamp labels, navbar 
 
 ## Open questions (need your answers before I start)
 See the chat — I'll update this file with your decisions.
+
+---
+
+## Security audit fixes (branch `fix/security-audit`)
+
+> **Decisions**
+> - Passwords: 8–64 characters, common ones rejected at signup only (old accounts can still log in).
+> - Login failures are one generic 401. Register still returns 409 for a taken email (accepted trade-off, rate limited).
+> - Delete account asks for the password (Google: recent login).
+> - Run `npm run migrate:emails` (dry run), then `-- --apply`, on every existing database before deploying.
+> - Deferred: script-src CSP, httpOnly cookies, Next 16 upgrade.

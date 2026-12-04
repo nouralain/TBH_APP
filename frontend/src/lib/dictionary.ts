@@ -86,7 +86,9 @@ export const en = {
 
   "validation.userName": "Enter your first and last name (3–30 characters).",
   "validation.email": "Enter a valid email.",
-  "validation.password": "Password must be 8 to 16 characters.",
+  "validation.password": "Password must be 8 to 64 characters.",
+  "validation.passwordCommon": "This password is too common, choose another one.",
+  "validation.usernameReserved": "This username is not available.",
   "validation.confirmPassword": "Passwords don't match.",
   "validation.phone": "Enter a valid Egyptian mobile number.",
   "validation.age": "Age must be between 13 and 120.",
@@ -137,6 +139,7 @@ export const en = {
   "inbox.empty": "No messages yet. Share your link to get some.",
   "inbox.emptySearch": "No messages match “{search}”.",
   "inbox.count": "{total} messages",
+  "inbox.countOne": "1 message",
   "inbox.shareHint": "Your link",
 
   "sent.title": "Sent",
@@ -182,6 +185,7 @@ export const en = {
   "settings.danger.confirmLabel": "Type {word} to confirm",
   "settings.danger.word": "DELETE",
   "settings.danger.submit": "Delete my account",
+  "settings.danger.password": "Your password",
   "settings.google": "Signed in with Google",
 } as const;
 
@@ -273,7 +277,9 @@ export const ar: Record<DictionaryKey, string> = {
 
   "validation.userName": "اكتب اسمك الأول والأخير (من 3 إلى 30 حرفاً).",
   "validation.email": "اكتب بريداً إلكترونياً صحيحاً.",
-  "validation.password": "كلمة المرور من 8 إلى 16 حرفاً.",
+  "validation.password": "كلمة المرور من 8 إلى 64 حرفاً.",
+  "validation.passwordCommon": "كلمة المرور شائعة جداً، اختر كلمة أخرى.",
+  "validation.usernameReserved": "اسم المستخدم هذا غير متاح.",
   "validation.confirmPassword": "كلمتا المرور غير متطابقتين.",
   "validation.phone": "اكتب رقم موبايل مصري صحيح.",
   "validation.age": "السن يجب أن يكون بين 13 و 120.",
@@ -324,6 +330,7 @@ export const ar: Record<DictionaryKey, string> = {
   "inbox.empty": "لا توجد رسائل بعد. شارك رابطك.",
   "inbox.emptySearch": "لا توجد رسائل تطابق «{search}».",
   "inbox.count": "{total} رسالة",
+  "inbox.countOne": "رسالة واحدة",
   "inbox.shareHint": "رابطك",
 
   "sent.title": "المرسلة",
@@ -369,5 +376,6 @@ export const ar: Record<DictionaryKey, string> = {
   "settings.danger.confirmLabel": "اكتب {word} للتأكيد",
   "settings.danger.word": "DELETE",
   "settings.danger.submit": "احذف حسابي",
+  "settings.danger.password": "كلمة المرور",
   "settings.google": "مسجّل بحساب جوجل",
 };
