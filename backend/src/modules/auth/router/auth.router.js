@@ -1,5 +1,5 @@
 import { Router } from "express";
-import {  login, register ,confirmOtp,resendOtp , signUpWithGoogle} from "../controller/auth.controller.js";
+import {  login, register ,confirmOtp,resendOtp , signUpWithGoogle, clearSession} from "../controller/auth.controller.js";
 import { validation } from "../../../lib/middlewares/validation.middleware.js";
 import { byIp, rateLimit, requireRedis } from "../../../lib/middlewares/rateLimit.middleware.js";
 import { googleSignupSchema, signupSchema } from "../schema/signupSchema.js";
@@ -14,6 +14,9 @@ const HOUR = 60 * 60
 const registerLimit = rateLimit({ keyPrefix: "register", windowSec: HOUR, max: 5, keyBy: byIp, failClosed: true })
 const resendOtpLimit = rateLimit({ keyPrefix: "resend-otp", windowSec: HOUR, max: 5, keyBy: byIp, failClosed: true })
 const googleLimit = rateLimit({ keyPrefix: "google", windowSec: 15 * 60, max: 20, keyBy: byIp, failClosed: true })
+
+// before requireRedis: clearing cookies must work even when Redis is down
+router.post("/clear-session",clearSession)
 
 // D4: every auth service keeps its state in Redis (signup session, OTP, login lock)
 router.use(requireRedis())

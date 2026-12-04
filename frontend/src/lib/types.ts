@@ -2,8 +2,6 @@
 
 export type Lang = "en" | "ar";
 
-export type Tokens = { accessToken: string; refreshToken: string };
-
 export type PublicUser = { id: string; userName: string; username?: string };
 
 export type Message = {

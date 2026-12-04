@@ -85,12 +85,13 @@ Layering per module: **router → validation(Zod) → controller → service →
 9. **Auth routes fail closed** (503) when Redis is down (`requireRedis`, `failClosed`); message/global limits fail open.
 10. **User-facing strings are bilingual (EN/AR).** Add both languages via the module's `translations*.js` and `t()` / `tc()` helpers; language comes from `Accept-Language`. Don't hard-code English.
 11. Search input is regex-escaped (`escapeRegex`) and capped at 100 chars.
+15. **Tokens only travel in `httpOnly` cookies** (`lib/utils/authCookies.js`): never in a response body, never readable by JS.
 
 ## Security / limits cheat-sheet
 - Account rules live in `backend/src/lib/utils/accountRules.js` (password 8–64 chars / 72 bytes, common-password and reserved-username lists), mirrored in `frontend/src/lib/validation.ts`. Delete account: 5 tries / 15 min. Send limit counts only requests that pass validation.
 - Global 100 req/min/IP · send message: guest 5/10 min (IP), user 20/10 min · per sender→receiver 3/hour · register & resend-OTP 5/hour/IP · Google sign-up 20/15 min/IP
 - Login: 5 failures per email+IP → locked 15 min. OTP: 6 digits, TTL 120 s, 5 wrong guesses → OTP deleted; max 3 resends.
-- Body limit 10 kb (413). helmet on. CORS allow-list from `CORS_ORIGINS` (empty = all in dev, none in prod; no-Origin tools like Postman always pass). Set `TRUST_PROXY` behind a proxy.
+- Body limit 10 kb (413). helmet on. CORS allow-list from `CORS_ORIGINS` (empty = `http://localhost:3001` in dev, none in prod; it is also the CSRF check for cookie auth; no-Origin tools like Postman always pass). Set `TRUST_PROXY` behind a proxy.
 - Validation errors: Mongoose `CastError`/`ValidationError` → 400, `VersionError`/duplicate key → 409.
 
 ## Frontend architecture (`frontend/src`)
@@ -107,8 +108,8 @@ app/
   not-found.tsx, globals.css  design tokens (light + [data-theme="dark"]), shadow-letter / airmail utilities
 components/                 Navbar (lang + theme toggle), MessageCard, Paper (Postmark, Stamp, StampLabel), Pagination, ShareLink, GoogleButton, RequireAuth, Providers, ui.tsx (Button, Input, Card, Alert, Toggle ...)
 lib/
-  api.ts                    fetch client: Bearer token, Accept-Language, ApiError, automatic token rotation (one refresh at a time, multi-tab aware)
-  auth.tsx                  auth context (tokens in localStorage `tbh.accessToken` / `tbh.refreshToken`)
+  api.ts                    fetch client: cookie credentials, Accept-Language, ApiError, automatic token rotation (one refresh at a time, multi-tab aware)
+  auth.tsx                  auth context (tokens are httpOnly cookies; localStorage only holds the `tbh.session` marker)
   theme.tsx                 light/dark ThemeProvider (`tbh.theme`; follows the OS until the user picks)
   i18n.tsx + dictionary.ts  EN/AR dictionaries, `t(key)`, `errorText(err)`, RTL switching (`tbh.lang`)
   types.ts, validation.ts (mirrors backend Zod rules), otp.ts (resend countdown), useMessages.ts, format.ts
@@ -128,9 +129,8 @@ Conventions:
 - `todo.txt` is the original assignment brief (historical; parts like edit endpoints were intentionally dropped).
 
 ## Known gaps / ideas
-- Not done from the Dec 2026 security audit: script-src CSP, httpOnly cookies, register still says when an email exists, `postcss` advisory inside Next (needs Next 16).
+- Not done from the Dec 2026 security audit: script-src CSP, register still says when an email exists, `postcss` advisory inside Next (needs Next 16).
 - Few automated tests — highest-value additions: service tests for `formatMessage`, block/anonymity rules, and rate limits.
 - Email is sent via Gmail SMTP (app password) — fine for dev, use a transactional provider in production.
-- Tokens live in `localStorage` (XSS-exposed); httpOnly cookies would be stronger.
 - Moderation is a small static word list + link regex.
 - Guest messages from before C6 can't be blocked; users created before B4 have no `username` until they set one.
