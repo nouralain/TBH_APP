@@ -10,7 +10,7 @@ Monorepo, two apps, **no shared package**:
 
 | Part | Path | Stack | Port |
 |---|---|---|---|
-| API | repo root (`main.js`, `src/`) | Node 20+, Express 5, Mongoose 9 (MongoDB), Redis 6 client, Zod 4, JWT, bcrypt, nodemailer, helmet, cors. ES modules (`"type": "module"`), **plain JavaScript** | 3000 |
+| API | `backend/` (`main.js`, `src/`) | Node 20+, Express 5, Mongoose 9 (MongoDB), Redis 6 client, Zod 4, JWT, bcrypt, nodemailer, helmet, cors. ES modules (`"type": "module"`), **plain JavaScript** | 3000 |
 | Frontend | `frontend/` | Next.js 15 (App Router) + React 19 + TypeScript + Tailwind 4, `@react-oauth/google` | 3001 |
 
 `FE_Angular/` was the old frontend. It is deleted from disk but still tracked in git (unstaged deletions). Ignore it; don't restore it.
@@ -18,7 +18,7 @@ Monorepo, two apps, **no shared package**:
 ## Commands
 
 ```bash
-# API (repo root)
+# API (cd backend)
 npm install
 npm run dev            # NODE_ENV=development, node --watch
 npm start              # NODE_ENV=production
@@ -33,12 +33,12 @@ npm run lint
 ```
 
 - API needs **MongoDB and Redis running** — startup fails without either.
-- Env file is chosen by `NODE_ENV`: `.env.development` / `.env.production` (git-ignored). Template: `.env.example`. Frontend uses `frontend/.env.local` (template `frontend/.env.example`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
+- Env file is chosen by `NODE_ENV`: `backend/.env.development` / `backend/.env.production` (git-ignored; resolved from the cwd, so run npm scripts inside `backend/`). Template: `backend/.env.example`. Frontend uses `frontend/.env.local` (template `frontend/.env.example`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
 - `.claude/launch.json` defines `api` (3000) and `frontend` (3001) launch configs.
-- **There are no automated tests.** Verify by running the app / Postman (`TBH app.postman_collection.json`) and `npm run lint` + `npm run build` in `frontend/`.
+- Tests: `npm test` in `backend/` (`node:test`, pure logic only: moderation, validation rules). Everything else is untested: verify by running the app / Postman (`TBH app.postman_collection.json`) and `npm run lint` + `npm run build` in `frontend/`.
 - `.claude/skills/` (perf-audit, release, variant) were copied from a different portfolio project and **do not apply here**. Don't invoke them.
 
-## Backend architecture
+## Backend architecture (paths relative to `backend/`)
 
 ```
 main.js                      app wiring: helmet → cors → json(10kb) → DB connect → global rate limit → routers → 404 → error handler → listen
@@ -62,7 +62,7 @@ Layering per module: **router → validation(Zod) → controller → service →
 - `users`: `GET /public/:username` (no auth), `GET /profile`, `PATCH /`, `DELETE /`, `DELETE /blocked`, `POST /logout`, `POST /rotate-token` (refresh token)
 - `messages`: `POST /` (optional auth), `GET /`, `GET /paginate-sort`, `GET /note-by-content`, `GET /:id`, `DELETE /:noteId`, `POST|DELETE /:noteId/block-sender`, `POST /:noteId/report`
 - **Static message routes must be declared before `/:id`** (Express matches in order).
-- Success: `{ status, message, data }`. Errors: `{ status: "fail"|"error", error, message }`; 500s in production never leak details.
+- Success: `{ message, success, data }`. Errors: `{ status: "fail"|"error", error, message }`; 500s in production never leak details.
 
 ### Data model
 - **User**: `firstName`, `lastName` (lowercased; `userName` is a *virtual* "first last"), `email` (unique), `username` (unique+sparse share handle, auto-generated like `nour_4821`), `password` (bcrypt, only for SYSTEM provider), `phone` (AES-encrypted), `age`, `gender` (0 male / 1 female), `provider` (0 system / 1 Google), `allowAnonymousMessages`, `blockedUsers[]`, `blockedGuests[]` (IP HMACs), `credentialsChangedAt`.
@@ -78,12 +78,16 @@ Layering per module: **router → validation(Zod) → controller → service →
 5. **Messages are immutable** — no edit/replace endpoints (decision B5). Only the receiver can delete/report/block.
 6. **Never log secrets** (tokens, idTokens, OTPs, user docs, DB URI). Use `logger` (`debug/info` silent in production), never `console.*`.
 7. **Phone** is encrypted at rest; decrypted only in `GET /users/profile`. `ENC_KEY` must be 32 chars; changing it breaks stored phones.
-8. **Tokens**: access + refresh of one login share a `jti`. Logout puts the `jti` in a Redis denylist; `allDevices` sets `credentialsChangedAt`. `rotate-token` only works **after** the access token expired (409 otherwise) and revokes the old pair.
+8. **Tokens**: access + refresh of one login share a `jti`. Logout puts the `jti` in a Redis denylist; `allDevices` sets `credentialsChangedAt`. `rotate-token` only works **after** the access token expired (409 otherwise), claims the refresh token atomically (`SET NX`, one use even in parallel) and revokes the old pair. Tokens carry `issuedAt` (ms, checked against `credentialsChangedAt`) and `authTime` (real login time, kept across rotation).
+12. **Delete account needs proof**: password (SYSTEM) or a login at most 5 minutes old (Google). Failures are 403, never 401 (the frontend treats 401 as an expired session).
+13. **Login failures look identical** (unknown email, wrong password, Google account): same 401, bcrypt always runs. Emails are stored trimmed + lowercase.
+14. **One-time or limited things are decided atomically** (OTP attempts are counted before comparing).
 9. **Auth routes fail closed** (503) when Redis is down (`requireRedis`, `failClosed`); message/global limits fail open.
 10. **User-facing strings are bilingual (EN/AR).** Add both languages via the module's `translations*.js` and `t()` / `tc()` helpers; language comes from `Accept-Language`. Don't hard-code English.
 11. Search input is regex-escaped (`escapeRegex`) and capped at 100 chars.
 
 ## Security / limits cheat-sheet
+- Account rules live in `backend/src/lib/utils/accountRules.js` (password 8–64 chars / 72 bytes, common-password and reserved-username lists), mirrored in `frontend/src/lib/validation.ts`. Delete account: 5 tries / 15 min. Send limit counts only requests that pass validation.
 - Global 100 req/min/IP · send message: guest 5/10 min (IP), user 20/10 min · per sender→receiver 3/hour · register & resend-OTP 5/hour/IP · Google sign-up 20/15 min/IP
 - Login: 5 failures per email+IP → locked 15 min. OTP: 6 digits, TTL 120 s, 5 wrong guesses → OTP deleted; max 3 resends.
 - Body limit 10 kb (413). helmet on. CORS allow-list from `CORS_ORIGINS` (empty = all in dev, none in prod; no-Origin tools like Postman always pass). Set `TRUST_PROXY` behind a proxy.
@@ -124,7 +128,8 @@ Conventions:
 - `todo.txt` is the original assignment brief (historical; parts like edit endpoints were intentionally dropped).
 
 ## Known gaps / ideas
-- No automated tests (backend or frontend) — highest-value additions: service tests for `formatMessage`, block/anonymity rules, and rate limits.
+- Not done from the Dec 2026 security audit: script-src CSP, httpOnly cookies, register still says when an email exists, `postcss` advisory inside Next (needs Next 16).
+- Few automated tests — highest-value additions: service tests for `formatMessage`, block/anonymity rules, and rate limits.
 - Email is sent via Gmail SMTP (app password) — fine for dev, use a transactional provider in production.
 - Tokens live in `localStorage` (XSS-exposed); httpOnly cookies would be stronger.
 - Moderation is a small static word list + link regex.

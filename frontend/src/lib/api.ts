@@ -114,6 +114,8 @@ const doRefresh = async (): Promise<RefreshResult> => {
     if (res.status === 409) return "still-valid";
     if (res.status >= 500) return "unavailable"; // Redis down (503) -> don't log the user out
     // another tab may have rotated first (our refresh token is now revoked)
+    // -> give it a moment to store the new pair before deciding we are logged out
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     const now = getTokens();
     if (now && now.refreshToken !== tokens.refreshToken) return "ok";
     return "failed";
