@@ -22,19 +22,6 @@ const getTokenSignature = ({ tokenType } = {})=>{
   return tokenType == tokenTypeEnum.ACCESS ? ACCESS_TOKEN_SIGNATURE : REFRESH_TOKEN_SIGNATURE
 }
 
-/**
- * E3: the standard header is "Authorization: Bearer <token>".
- * a bare token (no scheme) is still accepted so old Postman requests keep working.
- * any other scheme (ex: the old "Hamada__<token>") is rejected.
- */
-export const extractToken = (authorization = "") => {
-  const value = String(authorization).trim()
-  const [scheme, token, ...rest] = value.split(/\s+/)
-  if (rest.length) return null
-  if (token) return scheme.toLowerCase() === "bearer" ? token : null
-  return scheme || null
-}
-
 /* ============================== E5: revocation ============================== */
 
 // the access and refresh token of one login share the same jti (session id),
@@ -86,8 +73,7 @@ export const claimRefreshToken = async (payload) => {
 /** new session id for a login / rotation, shared by the access + refresh token */
 export const newSessionId = () => randomUUID()
 
-export const decodeToken = async({ authorization, tokenType, lang })=>{
-  const token = extractToken(authorization)
+export const decodeToken = async({ token, tokenType, lang })=>{
   if (!token) throw new UnauthorizedException(tc("INVALID_TOKEN", lang), lang)
 
   const payload = await verifyToken({ token, secret: getTokenSignature({ tokenType }) })

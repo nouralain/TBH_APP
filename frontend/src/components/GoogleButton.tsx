@@ -5,7 +5,6 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import type { Tokens } from "@/lib/types";
 import { GOOGLE_CLIENT_ID } from "./Providers";
 import { Alert } from "./ui";
 
@@ -32,12 +31,12 @@ export function GoogleButton({ onSignedIn }: { onSignedIn: () => void }) {
           if (!credential) return setError(t("auth.google.failed"));
           setError(null);
           try {
-            const { data } = await api<Tokens>("/api/auth/signup-with-google", {
+            await api("/api/auth/signup-with-google", {
               method: "POST",
               body: { idToken: credential },
               auth: false,
             });
-            signIn(data);
+            signIn();
             onSignedIn();
           } catch (err) {
             setError(errorText(err));

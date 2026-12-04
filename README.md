@@ -184,7 +184,7 @@ When deploying behind a reverse proxy, set `TRUST_PROXY` (e.g. `1`) so rate limi
 |---|---|---|
 | `PORT` | no (`3000`) | HTTP port |
 | `APP_NAME` | yes | Sender name used in emails |
-| `CORS_ORIGINS` | prod: yes | Comma-separated frontend origins allowed by CORS. Empty = every origin in development, none in production (tools without an `Origin` header, like Postman, are always allowed) |
+| `CORS_ORIGINS` | prod: yes | Comma-separated frontend origins allowed by CORS. Empty = `http://localhost:3001` in development, none in production (tools without an `Origin` header, like Postman, are always allowed) |
 | `TRUST_PROXY` | when deployed | Number of proxies in front of the app (e.g. `1`) |
 | `DB_URI` | yes | MongoDB connection string |
 | `REDIS_URL` | yes | Redis connection string (OTP, signup sessions, rate limits, login lock, token denylist) |
@@ -206,12 +206,13 @@ When deploying behind a reverse proxy, set `TRUST_PROXY` (e.g. `1`) so rate limi
 
 Base URL: `http://localhost:3000/api`
 
-- **Authentication:** send `Authorization: Bearer <accessToken>`.
+- **Authentication:** `login` / `signup-with-google` set two `httpOnly`, `SameSite=Lax` cookies (`tbh_access`, `tbh_refresh`; `Secure` in production). Tokens are never in a response body and the `Authorization` header is not read. Browser clients must use `credentials: "include"` from an origin listed in `CORS_ORIGINS`.
+- **Deployment:** the frontend and API must be on the same site (for example `app.example.com` and `api.example.com`).
 - **Language:** `Accept-Language: en` or `ar`.
 - **Success envelope:** `{ message, success, data }`.
-- **Sessions:** the access and refresh token of one login share a session id. `POST /users/logout` ends it; `{ "allDevices": true }` ends every session; `POST /users/rotate-token` (with the **refresh** token, once the access token has expired) returns a new pair and revokes the old one.
+- **Sessions:** the access and refresh token of one login share a session id. `POST /users/logout` ends it; `{ "allDevices": true }` ends every session; `POST /users/rotate-token` (uses the **refresh** cookie, once the access token has expired) sets a new pair and revokes the old one.
 
-A ready-made **Postman collection** is included: import [`TBH app.postman_collection.json`](TBH%20app.postman_collection.json), set `baseUrl`, and run **login** — it stores the tokens automatically.
+A ready-made **Postman collection** is included: import [`TBH app.postman_collection.json`](TBH%20app.postman_collection.json), set `baseUrl`, and run **login** — Postman keeps the cookies and sends them automatically.
 
 ### Auth — `/api/auth`
 
@@ -220,8 +221,9 @@ A ready-made **Postman collection** is included: import [`TBH app.postman_collec
 | POST | `/register` | `userName` ("first last"), `email`, `password`, `confirmPassword`, `phone`, `age`, `gender` → emails an OTP |
 | POST | `/confirm-otp` | `email`, `otp` → creates the account |
 | POST | `/resend-otp` | `email` |
-| POST | `/login` | `email`, `password` → `{ accessToken, refreshToken }` |
-| POST | `/signup-with-google` | `idToken` → `{ accessToken, refreshToken }` |
+| POST | `/login` | `email`, `password` → sets the auth cookies |
+| POST | `/signup-with-google` | `idToken` → sets the auth cookies |
+| POST | `/clear-session` | none → deletes the auth cookies |
 
 ### Users — `/api/users`
 
@@ -273,7 +275,7 @@ In production a `500` never exposes internal details.
 |---|---|
 | **Anonymity** | One serializer decides what each viewer may see; anonymous senders are never exposed to receivers. Block lists are never returned — only a count |
 | **Passwords & PII** | bcrypt hashing; phone numbers encrypted with AES and only decrypted for their owner |
-| **Tokens** | Short-lived access + refresh JWTs, per-session ids (`jti`), Redis denylist, log-out-everywhere, rotation |
+| **Tokens** | Short-lived access + refresh JWTs, per-session ids (`jti`), Redis denylist, log-out-everywhere, rotation, `httpOnly` cookies with an origin check |
 | **Rate limiting** | 100 req/min/IP global · guests 5 msgs/10 min · users 20 msgs/10 min · 3 msgs/hour per sender→receiver · 5 sign-ups/OTP resends per hour · Google sign-up 20/15 min |
 | **Brute force** | 5 failed logins per email + IP → 15-minute lock · 5 wrong OTP guesses invalidates the code |
 | **Input** | Zod validation on every route, regex-escaped search, 10 kb body limit, length limits in Zod *and* Mongoose |
@@ -328,7 +330,7 @@ TBH/
 - [ ] Frontend redesign
 - [ ] Automated test suite
 - [ ] Admin view for reported messages
-- [ ] Transactional email provider and httpOnly-cookie sessions
+- [ ] Transactional email provider
 
 Development history is tracked epic by epic in [TICKETS.md](TICKETS.md).
 

@@ -26,5 +26,6 @@ export const TRUST_PROXY = process.env.TRUST_PROXY
 export const NODE_ENV = process.env.NODE_ENV ?? "development"
 export const IS_PRODUCTION = NODE_ENV === "production"
 // E3: comma-separated list of frontend origins allowed by CORS, ex: "http://localhost:4200,https://tbh.app"
-// empty -> every origin is allowed in development, none (only same-origin / no-origin tools like Postman) in production
-export const CORS_ORIGINS = (process.env.CORS_ORIGINS ?? "").split(",").map((origin) => origin.trim()).filter(Boolean)
+// empty -> only the local frontend in development, none (only no-origin tools like Postman) in production
+const configuredOrigins = (process.env.CORS_ORIGINS ?? "").split(",").map((origin) => origin.trim()).filter(Boolean)
+export const CORS_ORIGINS = configuredOrigins.length || IS_PRODUCTION ? configuredOrigins : ["http://localhost:3001"]

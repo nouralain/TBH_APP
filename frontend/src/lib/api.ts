@@ -1,17 +1,19 @@
-// API client: base URL, token storage, Accept-Language, and automatic token refresh.
+// API client: base URL, session cookies, Accept-Language, and automatic token refresh.
+//
+// The tokens live in httpOnly cookies set by the API, so this code never sees them. All we keep
+// is a non-secret "there is a session" marker in localStorage, so guests don't hit /profile and
+// other tabs hear about login / logout.
 //
 // Refresh rules (backend E5):
-// - POST /api/users/rotate-token takes the REFRESH token and only works once the access token
-//   has expired (409 otherwise). It returns a new pair and revokes the old one.
-// - so: before a request, if the access token is expired -> rotate first.
-//   if a request still gets 401 -> try one rotation; a 409 there means the access token wasn't
-//   expired, i.e. the session was revoked (logout elsewhere, deleted account) -> sign out.
-import type { Lang, Tokens } from "./types";
+// - POST /api/users/rotate-token uses the refresh cookie and only works once the access token
+//   has expired (409 otherwise). It sets a new pair and revokes the old one.
+// - so: a request gets 401 -> rotate once and retry. 409 means another tab already rotated
+//   (cookies are shared) -> just retry. 401 from rotate -> the session is over -> sign out.
+import type { Lang } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
-const ACCESS_KEY = "tbh.accessToken";
-const REFRESH_KEY = "tbh.refreshToken";
+const SESSION_KEY = "tbh.session";
 
 export class ApiError extends Error {
   constructor(
@@ -32,18 +34,10 @@ export const setApiLanguage = (lang: Lang) => {
   currentLang = lang;
 };
 
-/* ---------------- token storage ---------------- */
-
-const read = (key: string) => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
+/* ---------------- session marker ---------------- */
 
 const listeners = new Set<() => void>();
-/** Called whenever the tokens change (this tab or another one). */
+/** Called whenever the session starts or ends (this tab or another one). */
 export const onSessionChange = (callback: () => void) => {
   listeners.add(callback);
   return () => {
@@ -53,79 +47,68 @@ export const onSessionChange = (callback: () => void) => {
 const emit = () => listeners.forEach((callback) => callback());
 
 if (typeof window !== "undefined") {
-  // another tab logged in / out / rotated the tokens
+  // tokens saved by the old version of the app: remove them, they must not stay readable
+  try {
+    localStorage.removeItem("tbh.accessToken");
+    localStorage.removeItem("tbh.refreshToken");
+  } catch {}
+  // another tab logged in / out
   window.addEventListener("storage", (event) => {
-    if (event.key === ACCESS_KEY || event.key === REFRESH_KEY || event.key === null) emit();
+    if (event.key === SESSION_KEY || event.key === null) emit();
   });
 }
 
-export const getTokens = (): Tokens | null => {
-  const accessToken = read(ACCESS_KEY);
-  const refreshToken = read(REFRESH_KEY);
-  return accessToken && refreshToken ? { accessToken, refreshToken } : null;
+export const hasSession = () => {
+  try {
+    return localStorage.getItem(SESSION_KEY) !== null;
+  } catch {
+    return false;
+  }
 };
 
-export const setTokens = (tokens: Tokens) => {
+export const startSession = () => {
   try {
-    localStorage.setItem(ACCESS_KEY, tokens.accessToken);
-    localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+    localStorage.setItem(SESSION_KEY, "1");
   } catch {
     // storage blocked (private mode) -> nothing we can do, the user stays logged out
   }
   emit();
 };
 
-export const clearTokens = () => {
+export const endLocalSession = () => {
   try {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(SESSION_KEY);
   } catch {}
   emit();
 };
 
-const isExpired = (token: string) => {
-  try {
-    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(base64));
-    return typeof exp === "number" && exp * 1000 <= Date.now();
-  } catch {
-    return false; // can't tell -> let the server decide
-  }
-};
-
 /* ---------------- refresh (one at a time) ---------------- */
 
-type RefreshResult = "ok" | "still-valid" | "failed" | "unavailable";
+type RefreshResult = "ok" | "failed" | "unavailable";
 let refreshing: Promise<RefreshResult> | null = null;
 
+const post = (path: string) =>
+  fetch(`${API_URL}${path}`, { method: "POST", credentials: "include", headers: { "Accept-Language": currentLang } });
+
 const doRefresh = async (): Promise<RefreshResult> => {
-  const tokens = getTokens();
-  if (!tokens) return "failed";
   try {
-    const res = await fetch(`${API_URL}/api/users/rotate-token`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${tokens.refreshToken}`, "Accept-Language": currentLang },
-    });
-    if (res.ok) {
-      const body = await res.json();
-      setTokens(body.data);
-      return "ok";
-    }
-    if (res.status === 409) return "still-valid";
-    if (res.status >= 500) return "unavailable"; // Redis down (503) -> don't log the user out
-    // another tab may have rotated first (our refresh token is now revoked)
-    // -> give it a moment to store the new pair before deciding we are logged out
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    const now = getTokens();
-    if (now && now.refreshToken !== tokens.refreshToken) return "ok";
+    const res = await post("/api/users/rotate-token");
+    if (res.ok || res.status === 409) return "ok";
+    // Redis down (503), rate limited ... -> don't log the user out
+    if (res.status !== 401) return "unavailable";
+    await post("/api/auth/clear-session");
     return "failed";
   } catch {
     return "unavailable";
   }
 };
 
+// the Web Lock makes tabs take turns: two parallel rotations would make the loser look logged out
+const lockedRefresh = async (): Promise<RefreshResult> =>
+  navigator.locks ? await navigator.locks.request("tbh.refresh", doRefresh) : doRefresh();
+
 const refresh = () => {
-  if (!refreshing) refreshing = doRefresh().finally(() => (refreshing = null));
+  if (!refreshing) refreshing = lockedRefresh().finally(() => (refreshing = null));
   return refreshing;
 };
 
@@ -135,10 +118,8 @@ type Options = {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined | null>;
-  /** false = never send the token (login, register ...). default: send it when logged in */
+  /** false = public request: no refresh on 401. default: use the session when there is one */
   auth?: boolean;
-  /** use this token instead of the stored access token (logout of a stale session) */
-  token?: string;
 };
 
 export type ApiResponse<T> = { data: T; message: string };
@@ -151,28 +132,25 @@ export async function api<T = unknown>(path: string, options: Options = {}): Pro
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }
 
-  let tokens = auth ? getTokens() : null;
-  if (tokens && !options.token && isExpired(tokens.accessToken)) {
-    const result = await refresh();
-    if (result === "failed") clearTokens();
-    tokens = getTokens();
-  }
+  const useSession = auth && hasSession();
+  // /api/auth/* needs "include" even while logged out, otherwise the browser drops Set-Cookie.
+  // logged out everywhere else -> "omit", so a leftover cookie can't turn a guest into a user
+  const credentials: RequestCredentials = useSession || path.startsWith("/api/auth/") ? "include" : "omit";
 
-  const send = (accessToken?: string) => {
+  const send = () => {
     const headers: Record<string, string> = { "Accept-Language": currentLang };
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    const token = options.token ?? accessToken;
-    if (token) headers.Authorization = `Bearer ${token}`;
-    return fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    return fetch(url, { method, headers, credentials, body: body === undefined ? undefined : JSON.stringify(body) });
   };
 
   let res: Response;
   try {
-    res = await send(tokens?.accessToken);
-    if (res.status === 401 && tokens && !options.token) {
+    res = await send();
+    if (res.status === 401 && useSession) {
       const result = await refresh();
-      if (result === "ok") res = await send(getTokens()?.accessToken);
-      else if (result !== "unavailable") clearTokens();
+      if (result === "ok") res = await send();
+      // still 401 after a successful rotation -> the session is really gone
+      if (result === "failed" || (result === "ok" && res.status === 401)) endLocalSession();
     }
   } catch {
     throw new ApiError("network", 0);

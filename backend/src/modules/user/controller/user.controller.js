@@ -3,6 +3,7 @@ import { t } from "../../../lib/utils/translate.js"
 import successResponse from "../../../pkg/successResponse.js"
 import { deleteService,logoutService,profileService,publicProfileService,rotateToken,unblockAllService,updateService } from "../service/user.service.js"
 import { translations } from "../translations.user.js"
+import { clearAuthCookies, setAuthCookies } from "../../../lib/utils/authCookies.js"
 
 export const profileController = async(req,res,next)=>{
     const data = await profileService(req.user)
@@ -25,6 +26,7 @@ export const unblockAllController = async(req,res,next)=>{
 export const deleteController = async(req,res,next)=>{
     const lang = getLang(req);
     await deleteService({user:req.user , payload:req.payload , password:req.validate.body.password , lang})
+    clearAuthCookies(res)
     successResponse(res,{message:t(translations,"USER_DELETED",lang)})
 }
 
@@ -39,11 +41,13 @@ export const logoutController = async(req,res,next)=>{
     const lang = getLang(req);
     const allDevices = req.validate.body.allDevices === true
     await logoutService({id:req.user.id , payload:req.payload , allDevices})
+    clearAuthCookies(res)
     successResponse(res,{message:t(translations,allDevices?"LOGGED_OUT_ALL":"LOGGED_OUT",lang)})
 }
 
 export const rotateTokenController = async(req,res,next)=>{
     const lang = getLang(req);
-    const data = await rotateToken({payload:req.payload , lang})
-    successResponse(res,{message:t(translations,"TOKEN_REFRESHED_SUCCESS",lang) , data})
+    const tokens = await rotateToken({payload:req.payload , lang})
+    setAuthCookies(res,tokens)
+    successResponse(res,{message:t(translations,"TOKEN_REFRESHED_SUCCESS",lang)})
 }
