@@ -63,6 +63,11 @@ function Login() {
             <Alert tone="success">{t("auth.login.registered")}</Alert>
           </div>
         )}
+        {params.get("reset") && (
+          <div className="mb-4">
+            <Alert tone="success">{t("auth.login.reset")}</Alert>
+          </div>
+        )}
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Input
             label={t("field.email")}
@@ -81,6 +86,9 @@ function Login() {
             error={errors.password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <Link href="/forgot-password" className="self-start text-sm text-accent hover:underline">
+            {t("auth.login.forgot")}
+          </Link>
           <Alert tone="error">{error}</Alert>
           <Button type="submit" loading={loading} className="mt-2">
             {t("auth.login.submit")}
