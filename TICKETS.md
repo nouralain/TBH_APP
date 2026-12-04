@@ -276,3 +276,13 @@ See the chat — I'll update this file with your decisions.
 > - Delete account asks for the password (Google: recent login).
 > - Run `npm run migrate:emails` (dry run), then `-- --apply`, on every existing database before deploying.
 > - Deferred: script-src CSP, httpOnly cookies, Next 16 upgrade.
+
+---
+
+## Cookie sessions (branch `feat/httponly-cookie-auth`)
+
+> **Decisions**
+> - Tokens moved from localStorage to `httpOnly` + `SameSite=Lax` cookies (`Secure` in production). Bearer headers are no longer accepted.
+> - CSRF: SameSite=Lax plus the CORS origin allow-list, which rejects the request before any route.
+> - Frontend and API must be on the same site in production.
+> - Existing sessions end once on deploy (users log in again).

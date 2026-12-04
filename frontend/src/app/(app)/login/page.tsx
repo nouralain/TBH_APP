@@ -9,7 +9,6 @@ import { Alert, Button, Card, Centered, Input, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import type { Tokens } from "@/lib/types";
 import { checks } from "@/lib/validation";
 
 function Login() {
@@ -43,12 +42,12 @@ function Login() {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await api<Tokens>("/api/auth/login", {
+      await api("/api/auth/login", {
         method: "POST",
         auth: false,
         body: { email: email.trim(), password },
       });
-      signIn(data);
+      signIn();
     } catch (err) {
       setError(errorText(err));
       setLoading(false);

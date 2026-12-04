@@ -2,6 +2,7 @@ import './src/config.js';
 import express from 'express'
 import cors from "cors"
 import helmet from "helmet"
+import cookieParser from "cookie-parser"
 import { CORS_ORIGINS, IS_PRODUCTION, PORT, TRUST_PROXY } from './src/config.js';
 import bootstrapDB from './src/DB/connections.db.js';
 import globalErrorHandler from './src/lib/middlewares/error.middleware.js';
@@ -23,19 +24,21 @@ app.use(helmet())
 
 // E3: only the frontend origin(s) from CORS_ORIGINS may call the API from a browser.
 // requests without an Origin header (Postman, curl, server to server) aren't affected by CORS.
+// this check is also the CSRF defence: browsers put Origin on every cross-origin write, and a
+// disallowed one is rejected here before any route runs. never "allow all" together with cookies.
 const corsOptions = {
   origin: (origin, callback) => {
     if (!origin || CORS_ORIGINS.includes(origin)) return callback(null, true)
-    if (!CORS_ORIGINS.length && !IS_PRODUCTION) return callback(null, true)
     callback(new ForbiddenException(tc("CORS_NOT_ALLOWED")))
   },
-  allowedHeaders: ["Content-Type", "Authorization", "Accept-Language"],
+  credentials: true, // lets the browser send / store the auth cookies
+  allowedHeaders: ["Content-Type", "Accept-Language"],
   exposedHeaders: ["Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"],
 }
 if (IS_PRODUCTION && !CORS_ORIGINS.length) logger.warn("CORS_ORIGINS is empty: browsers on other origins can't call the API")
 
 // C1: no request body is bigger than a 1000-char message, so 10kb is plenty
-app.use(cors(corsOptions), express.json({ limit: "10kb" }))
+app.use(cors(corsOptions), express.json({ limit: "10kb" }), cookieParser())
 
 await bootstrapDB()
 

@@ -1,15 +1,16 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, clearTokens, getTokens, onSessionChange, setTokens } from "./api";
-import type { Profile, Tokens } from "./types";
+import { api, endLocalSession, hasSession, onSessionChange, startSession } from "./api";
+import type { Profile } from "./types";
 
 type Auth = {
   /** false until localStorage was read (avoid redirecting during hydration) */
   ready: boolean;
   loggedIn: boolean;
   profile: Profile | null;
-  signIn: (tokens: Tokens) => void;
+  /** call after a successful login: the API has already set the cookies */
+  signIn: () => void;
   /** logs out on the server too; `redirectTo` is where protected pages send the user afterwards */
   signOut: (options?: { allDevices?: boolean; redirectTo?: string }) => Promise<void>;
   /** local-only logout (account already deleted) */
@@ -30,7 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const sync = () => {
-      const has = !!getTokens();
+      const has = hasSession();
       setLoggedIn(has);
       if (!has) setProfile(null);
     };
@@ -44,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data } = await api<Profile>("/api/users/profile");
       setProfile(data);
     } catch {
-      // 401 already cleared the tokens inside api(); other errors keep the last profile
+      // 401 already ended the session inside api(); other errors keep the last profile
     }
   }, []);
 
@@ -55,11 +56,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loggedIn, reloadProfile]);
 
-  const signIn = useCallback((tokens: Tokens) => setTokens(tokens), []);
+  const signIn = useCallback(() => startSession(), []);
 
   const endSession = useCallback((redirectTo: string) => {
     setExitTo(redirectTo);
-    clearTokens();
+    endLocalSession();
   }, []);
 
   const signOut = useCallback(
@@ -67,7 +68,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         await api("/api/users/logout", { method: "POST", body: allDevices ? { allDevices: true } : {} });
       } catch {
-        // the server session may already be gone; we log out locally anyway
+        // the server session may already be gone; we log out locally anyway.
+        // only the server can delete the cookies, so ask it to (best effort)
+        await api("/api/auth/clear-session", { method: "POST", auth: false }).catch(() => {});
       }
       endSession(redirectTo);
     },
