@@ -35,10 +35,6 @@ export const translations ={
         EN: "Too many failed login attempts. Please try again in 15 minutes.",
         AR: "محاولات تسجيل دخول فاشلة كثيرة. يرجى المحاولة بعد 15 دقيقة."
     },
-    GOOGLE_ACCOUNT_LOGIN: {
-        EN: "This email is registered with Google. Please sign in with Google.",
-        AR: "هذا البريد الإلكتروني مسجل عبر جوجل. يرجى تسجيل الدخول باستخدام جوجل."
-    },
     STANDARD_LOGIN_ERROR:
     {
         EN: "This email is already registered using standard login. Please use your password.",

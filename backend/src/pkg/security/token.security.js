@@ -63,13 +63,24 @@ const assertNotRevoked = async (payload, tokenType, lang) => {
   if (await exists({ key: revokedKey(payload.jti) })) throw new UnauthorizedException(tc("TOKEN_REVOKED", lang), lang)
 }
 
-// "log out of every device" / account changes: tokens issued before credentialsChangedAt are dead
-// (iat is in seconds -> compare in seconds)
+// "log out of every device" / account changes: tokens issued up to credentialsChangedAt are dead.
+// compared in milliseconds; tokens from before "issuedAt" existed fall back to iat (whole seconds)
 const assertIssuedAfterCredentialsChange = (payload, account, lang) => {
   const changedAt = account.credentialsChangedAt?.getTime?.()
-  if (changedAt && payload.iat < Math.floor(changedAt / 1000)) {
+  const issuedAt = payload.issuedAt ?? payload.iat * 1000
+  if (changedAt && issuedAt <= changedAt) {
     throw new UnauthorizedException(tc("TOKEN_REVOKED", lang), lang)
   }
+}
+
+/**
+ * a refresh token can be exchanged once. SET NX = "write only if it doesn't exist", in one atomic step,
+ * so of several parallel requests exactly one gets true
+ */
+export const claimRefreshToken = async (payload) => {
+  if (!payload?.jti) return true
+  const ttl = Math.max(1, (payload.iat ?? 0) + REFRESH_TOKEN_EXPIRY - Math.floor(Date.now() / 1000))
+  return (await client.set(`UsedRefresh::${payload.jti}`, "1", { NX: true, EX: ttl })) === "OK"
 }
 
 /** new session id for a login / rotation, shared by the access + refresh token */

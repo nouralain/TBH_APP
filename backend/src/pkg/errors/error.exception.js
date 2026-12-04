@@ -90,6 +90,6 @@ export class InternalServerErrorException extends ApplicationException {
 export class WrongCredintials extends ApplicationException {
   constructor(message, lang = languagesEnum.EN) {
     const defaultMsg = errorTranslation.wrongCredentials[lang] || errorTranslation.wrongCredentials.EN;
-    super(message || defaultMsg, 400, lang);
+    super(message || defaultMsg, 401, lang);
   }
 }

@@ -127,6 +127,7 @@ function Settings() {
   const [unblocking, setUnblocking] = useState(false);
   const [loggingOut, setLoggingOut] = useState<"one" | "all" | null>(null);
   const [confirmWord, setConfirmWord] = useState("");
+  const [password, setPassword] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -140,6 +141,9 @@ function Settings() {
 
   const allowAnonymous = profile.allowAnonymousMessages !== false;
   const word = t("settings.danger.word");
+  // password accounts prove it's them; Google accounts need a recent login (the server checks)
+  const needsPassword = profile.provider !== GOOGLE_PROVIDER;
+  const canDelete = confirmWord === word && (!needsPassword || password.length > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -242,11 +246,11 @@ function Settings() {
           className="flex flex-col gap-3 sm:max-w-sm"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (confirmWord !== word) return;
+            if (!canDelete) return;
             setDeleting(true);
             setDeleteError(null);
             try {
-              await api("/api/users", { method: "DELETE" });
+              await api("/api/users", { method: "DELETE", body: needsPassword ? { password } : {} });
               endSession("/");
             } catch (err) {
               setDeleteError(errorText(err));
@@ -261,8 +265,18 @@ function Settings() {
             autoComplete="off"
             onChange={(e) => setConfirmWord(e.target.value)}
           />
+          {needsPassword && (
+            <Input
+              label={t("settings.danger.password")}
+              type="password"
+              value={password}
+              dir="ltr"
+              autoComplete="current-password"
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
           <Alert tone="error">{deleteError}</Alert>
-          <Button type="submit" variant="danger" loading={deleting} disabled={confirmWord !== word} className="self-start">
+          <Button type="submit" variant="danger" loading={deleting} disabled={!canDelete} className="self-start">
             {t("settings.danger.submit")}
           </Button>
         </form>

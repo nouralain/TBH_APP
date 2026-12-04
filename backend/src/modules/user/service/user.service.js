@@ -1,16 +1,34 @@
 import { ACCESS_TOKEN_EXPIRY } from "../../../config.js"
 import { UserModel } from "../../../DB/model/user.model.js"
 import { MessageModel } from "../../../DB/model/message.model.js"
-import { ConflictException, NotFoundException } from "../../../pkg/errors/error.exception.js"
+import { ConflictException, ForbiddenException, NotFoundException, UnauthorizedException } from "../../../pkg/errors/error.exception.js"
 import { decrypt, encrypt } from "../../../pkg/security/encrypt.security.js"
-import { revokeSession } from "../../../pkg/security/token.security.js"
+import { claimRefreshToken, revokeSession } from "../../../pkg/security/token.security.js"
 import { deleteMany, deleteOne, findByIdAndUpdate, findOne, updateMany, updateOne } from "../../../pkg/services/mongoose.services.js"
 import { t as translate } from "../../../lib/utils/translate.js"
 import { logger } from "../../../lib/utils/logger.js"
+import { compare } from "../../../pkg/security/hash.security.js"
+import { providerEnum } from "../../../lib/enum/provider.enum.js"
+import { tc } from "../../../lib/utils/translate.js"
 import { getLoginCredintials } from "../../auth/service/auth.services.js"
 import { translations } from "../translations.user.js"
 
 const t = (key, lang) => translate(translations, key, lang)
+
+// Google accounts have no password -> deleting needs a login at most this old
+const RECENT_LOGIN_MS = 5 * 60 * 1000
+
+// 403, not 401: the client treats 401 as "session expired" and would log the user out
+const assertReauthenticated = async({ user, payload, password, lang })=>{
+  if (user.provider === providerEnum.SYSTEM) {
+    const matches = !!password && await compare({plainText:password , hashText:user.password})
+    if (!matches) throw new ForbiddenException(t("WRONG_PASSWORD", lang), lang)
+    return
+  }
+  if (!payload.authTime || Date.now() - payload.authTime > RECENT_LOGIN_MS) {
+    throw new ForbiddenException(t("LOGIN_AGAIN", lang), lang)
+  }
+}
 
 // revoking needs Redis; if it's down the account deletion still goes through (D4: fail open)
 const tryRevokeSession = async (payload) => {
@@ -34,6 +52,7 @@ export const profileService = async(user)=>{
 
 /**
  * E4: delete account cascade
+ * 0. prove it is really the owner (password, or a recent Google login)
  * 1. messages he RECEIVED -> deleted (nobody can read them anymore anyway)
  * 2. messages he SENT -> kept for their receivers but anonymized:
  *    senderId removed + isAnonymous forced to true, so the receiver no longer sees a name
@@ -42,7 +61,9 @@ export const profileService = async(user)=>{
  * 4. delete the user (last: if a step above fails he can simply try again)
  * 5. revoke the session that made the request (any other token dies because the account is gone)
  */
-export const deleteService = async({ id, payload })=>{
+export const deleteService = async({ user, payload, password, lang })=>{
+  await assertReauthenticated({ user, payload, password, lang })
+  const id = user.id
   //1
   await deleteMany({model:MessageModel , filter:{receiverId:id}})
   //2
@@ -131,7 +152,8 @@ export const rotateToken = async({payload,lang})=>{
   const accessExpireDate = (payload.iat + ACCESS_TOKEN_EXPIRY) * 1000
   if(Date.now()<accessExpireDate)throw new ConflictException(t("TOKEN_STILL_VALID", lang), lang);
 
+  if(!await claimRefreshToken(payload)) throw new UnauthorizedException(tc("TOKEN_REVOKED", lang), lang)
   await revokeSession(payload)
   // Build a fresh payload: re-signing the old one fails because it already carries iat/exp.
-  return await getLoginCredintials({payload:{ userName:payload.userName, sub:payload.sub }})
+  return await getLoginCredintials({payload:{ userName:payload.userName, sub:payload.sub, authTime:payload.authTime ?? payload.iat * 1000 }})
 }

@@ -11,7 +11,7 @@ export const signupSchema =(lang)=>{
 export const signup = (lang)=> z.strictObject({
   userName: generalValidationFields.userName(lang),
   email:generalValidationFields.email(lang),
-  password:generalValidationFields.password(lang),
+  password:generalValidationFields.newPassword(lang),
   confirmPassword: generalValidationFields.password(lang),
   phone: generalValidationFields.phone(lang),
   age: generalValidationFields.age(lang),

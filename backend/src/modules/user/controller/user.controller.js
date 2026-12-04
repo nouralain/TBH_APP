@@ -24,7 +24,7 @@ export const unblockAllController = async(req,res,next)=>{
 
 export const deleteController = async(req,res,next)=>{
     const lang = getLang(req);
-    await deleteService({id:req.user.id , payload:req.payload})
+    await deleteService({user:req.user , payload:req.payload , password:req.validate.body.password , lang})
     successResponse(res,{message:t(translations,"USER_DELETED",lang)})
 }
 

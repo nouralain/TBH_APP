@@ -208,7 +208,7 @@ Base URL: `http://localhost:3000/api`
 
 - **Authentication:** send `Authorization: Bearer <accessToken>`.
 - **Language:** `Accept-Language: en` or `ar`.
-- **Success envelope:** `{ status, message, data }`.
+- **Success envelope:** `{ message, success, data }`.
 - **Sessions:** the access and refresh token of one login share a session id. `POST /users/logout` ends it; `{ "allDevices": true }` ends every session; `POST /users/rotate-token` (with the **refresh** token, once the access token has expired) returns a new pair and revokes the old one.
 
 A ready-made **Postman collection** is included: import [`TBH app.postman_collection.json`](TBH%20app.postman_collection.json), set `baseUrl`, and run **login** — it stores the tokens automatically.
@@ -230,7 +230,7 @@ A ready-made **Postman collection** is included: import [`TBH app.postman_collec
 | GET | `/public/:username` | – | Public profile for the share page |
 | GET | `/profile` | access | Own profile, phone decrypted |
 | PATCH | `/` | access | Any of `userName`, `username`, `phone`, `age`, `gender`, `allowAnonymousMessages` |
-| DELETE | `/` | access | Deletes the account and received messages; sent messages stay, anonymized |
+| DELETE | `/` | access | Deletes the account and received messages; sent messages stay, anonymized. Body `{ password }`; Google accounts instead need a login from the last 5 minutes |
 | DELETE | `/blocked` | access | Unblock everyone |
 | POST | `/logout` | access | `{ allDevices?: boolean }` |
 | POST | `/rotate-token` | refresh | New token pair |

@@ -8,12 +8,13 @@ import * as controller from "../controller/message.controller.js";
 const router = Router()
 
 // D2: guests 5 / 10 min per IP, logged-in users 20 / 10 min per account
-// (after optionalAuthentication so req.user is known; fails open if Redis is down)
+// (after optionalAuthentication so req.user is known, after validation so typos don't use up the quota;
+// fails open if Redis is down. invalid requests are still capped by the global limit)
 const sendLimit = rateLimit({ keyPrefix: "msg-send", windowSec: 10 * 60, max: (req) => (req.user ? 20 : 5) })
 
 // Guests and logged-in users share one endpoint.
 // (the 3 / hour per receiver limit is in createMessageService, once the receiver is resolved)
-router.post("/", optionalAuthentication(), sendLimit, validation(validators.createMessageSchema), controller.createMessage)
+router.post("/", optionalAuthentication(), validation(validators.createMessageSchema), sendLimit, controller.createMessage)
 
 router.use(authentication());
 

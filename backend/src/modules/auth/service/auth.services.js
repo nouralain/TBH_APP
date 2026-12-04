@@ -29,6 +29,9 @@ const LOGIN_LOCK_SECONDS = 15 * 60
 
 const t = (key, lang) => translate(translations, key, lang)
 
+// compared against when there is no password account, so "unknown email" takes as long as "wrong password"
+const DUMMY_HASH = await hash({plainText:Crypto.randomUUID()})
+
 export const generateCode = ()=>{
   return Crypto.randomInt(100000,1000000).toString()
 }
@@ -107,13 +110,11 @@ export const loginService=async(body,lang,ipHash)=>{
   await assertLoginNotLocked(failsKey , lang)
 
   const isExisted = await findOne({model:UserModel , filter:{email}})
-  if(!isExisted)throw await loginFailed(failsKey , lang)
-
-  // Accounts created with Google have no password.
-  if(isExisted.provider !== providerEnum.SYSTEM) throw new BadRequestException(t("GOOGLE_ACCOUNT_LOGIN",lang), lang)
-
-  const isMatched = await compare({plainText:password , hashText:isExisted.password})
-  if(!isMatched)throw await loginFailed(failsKey , lang)
+  // unknown email, Google account (no password) and wrong password all look the same from outside:
+  // same message, same status, and bcrypt runs in every case
+  const hasPassword = isExisted?.provider === providerEnum.SYSTEM
+  const isMatched = await compare({plainText:password , hashText:hasPassword ? isExisted.password : DUMMY_HASH})
+  if(!hasPassword || !isMatched) throw await loginFailed(failsKey , lang)
 
   await remove({key:failsKey})
   return await getLoginCredintials({payload:{userName:isExisted.userName , sub:isExisted.id}})
@@ -136,7 +137,7 @@ const splitGoogleName = ({ given_name, family_name, name = "" }) => {
 export const signupWithGoogleService=async(body,lang)=>{
   const { idToken } = body;
   const payload = await verifyTokenId(idToken, lang)
-  const { email } = payload
+  const email = payload.email.toLowerCase()
 
   let user = await findOne({model:UserModel , filter:{email}})
   if(!user){
@@ -153,7 +154,11 @@ export const signupWithGoogleService=async(body,lang)=>{
 }
 
 // E5: both tokens of one login share a jti (session id) -> logout / rotation revokes the pair at once
-export const getLoginCredintials = async({payload={} , opts={}})=>{
+// issuedAt (ms) -> compared with credentialsChangedAt ("iat" only has whole seconds)
+// authTime (ms) -> when the person really logged in; token rotation keeps it
+export const getLoginCredintials = async({payload:claims={} , opts={}})=>{
+  const now = Date.now()
+  const payload = { ...claims, issuedAt: now, authTime: claims.authTime ?? now }
   const jwtid = newSessionId()
   const accessToken= await generateToken({payload,opts:{ ...opts, jwtid, expiresIn:ACCESS_TOKEN_EXPIRY }})
   const refreshToken= await generateToken({payload,secret:REFRESH_TOKEN_SIGNATURE,opts:{ ...opts, jwtid, expiresIn:REFRESH_TOKEN_EXPIRY }})
@@ -174,14 +179,18 @@ export const confirmOtpService= async(body,lang)=>{
   const storedOtp = await get({ key: sendOtpKey(email) });
   if(!storedOtp) throw new BadRequestException(t("EXPIRED_OTP",lang), lang)
 
+  // D3: the attempt is counted BEFORE the (slow) comparison. INCR is atomic, so parallel requests
+  // each get a different number and only MAX_OTP_ATTEMPTS of them ever reach bcrypt.
+  // the counter is NOT deleted here, otherwise late requests would start again from 1;
+  // a new code resets it (generateOtpAndSendEmail)
+  const { count } = await consume({ key: otpAttemptsKey(email), windowSec: OTP_TTL_SECONDS, max: MAX_OTP_ATTEMPTS })
+  if (count > MAX_OTP_ATTEMPTS) throw new BadRequestException(t("OTP_TOO_MANY_ATTEMPTS",lang), lang)
+
   const isMatched =await compare({plainText:otp , hashText:storedOtp})
   if (!isMatched) {
-    // D3: count wrong guesses (the counter dies with the code), after MAX_OTP_ATTEMPTS the code is deleted
-    // -> the user has to resend-otp, which itself is limited -> no brute-forcing the 6 digits
-    const { count } = await consume({ key: otpAttemptsKey(email), windowSec: OTP_TTL_SECONDS, max: MAX_OTP_ATTEMPTS })
+    // last allowed guess failed -> the code is thrown away, the user has to resend-otp
     if (count >= MAX_OTP_ATTEMPTS) {
       await remove({key:sendOtpKey(email)})
-      await remove({key:otpAttemptsKey(email)})
       throw new BadRequestException(t("OTP_TOO_MANY_ATTEMPTS",lang), lang)
     }
     throw new BadRequestException(t("INVALID_OTP",lang), lang)
