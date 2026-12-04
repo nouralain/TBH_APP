@@ -35,6 +35,18 @@ export const translations ={
         EN: "Too many failed login attempts. Please try again in 15 minutes.",
         AR: "محاولات تسجيل دخول فاشلة كثيرة. يرجى المحاولة بعد 15 دقيقة."
     },
+    RESET_CODE_SENT: {
+        EN: "If an account with a password exists for this email, we sent it a reset code.",
+        AR: "إذا كان هناك حساب بكلمة مرور لهذا البريد، فقد أرسلنا إليه رمز إعادة التعيين."
+    },
+    INVALID_RESET_CODE: {
+        EN: "Invalid or expired code. Request a new one.",
+        AR: "الرمز غير صحيح أو منتهي الصلاحية. اطلب رمزاً جديداً."
+    },
+    PASSWORD_RESET: {
+        EN: "Password changed. Please log in.",
+        AR: "تم تغيير كلمة المرور. يرجى تسجيل الدخول."
+    },
     STANDARD_LOGIN_ERROR:
     {
         EN: "This email is already registered using standard login. Please use your password.",

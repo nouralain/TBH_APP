@@ -2,19 +2,20 @@ import { UserModel } from "../../../DB/model/user.model.js"
 import { encrypt } from "../../../pkg/security/encrypt.security.js"
 import { compare, hash } from "../../../pkg/security/hash.security.js"
 import { generateToken, newSessionId } from "../../../pkg/security/token.security.js"
-import { createOne, findOne } from "../../../pkg/services/mongoose.services.js"
+import { createOne, findOne, updateOne } from "../../../pkg/services/mongoose.services.js"
 import { BadRequestException, ConflictException, TooManyRequestsException, WrongCredintials } from "../../../pkg/errors/error.exception.js"
 import { t as translate } from "../../../lib/utils/translate.js"
 import { translations } from "../translations.js"
 import Crypto from "node:crypto"
 import { sendEmail } from "../../../lib/utils/email/sendEmail.js"
-import { sendOtpTemplate } from "../../../lib/utils/email/templates/emailTemplate.js"
+import { resetPasswordTemplate, sendOtpTemplate } from "../../../lib/utils/email/templates/emailTemplate.js"
 import {  exists, expire, get, incr, remove, set,ttl } from "../../../pkg/services/redis.services.js"
 import { EmailSubject } from "../../../lib/enum/subject.enum.js"
 import { ACCESS_TOKEN_EXPIRY, REFRESH_TOKEN_EXPIRY, REFRESH_TOKEN_SIGNATURE } from "../../../config.js"
 import { verifyTokenId } from "../../../lib/utils/verifyTokenId.js"
 import { generateUsername } from "../../../lib/utils/generateUsername.js"
 import { providerEnum } from "../../../lib/enum/provider.enum.js"
+import { logger } from "../../../lib/utils/logger.js"
 import { consume, rateLimitKey } from "../../../lib/utils/rateLimiter.js"
 
 const OTP_TTL_SECONDS = 120
@@ -26,6 +27,10 @@ const MAX_OTP_ATTEMPTS = 5
 // D2: failed logins per (email + IP) before the pair is locked, and for how long
 const MAX_LOGIN_ATTEMPTS = 5
 const LOGIN_LOCK_SECONDS = 15 * 60
+// password reset: how long a code lives, and how often one email address can be sent a code
+const RESET_CODE_TTL_SECONDS = 10 * 60
+const RESET_COOLDOWN_SECONDS = 60
+const MAX_RESET_EMAILS_PER_HOUR = 3
 
 const t = (key, lang) => translate(translations, key, lang)
 
@@ -40,6 +45,8 @@ export const sendOtpKey =(email)=>`User::${email}::${EmailSubject.sentOtp}`
 export const profileDataKey =(email)=>`User::${email}::Profile-data`
 export const resendTrialKey =(email)=>`User::${email}::trials`
 export const otpAttemptsKey =(email)=>`User::${email}::otp-attempts`
+export const resetCodeKey =(email)=>`User::${email}::${EmailSubject.resetPassword}`
+const resetAttemptsKey =(email)=>`User::${email}::reset-attempts`
 const loginFailsKey =(email , ipHash)=>rateLimitKey("login-fails", email.toLowerCase(), ipHash ?? "no-ip")
 
 /**
@@ -229,4 +236,73 @@ export const resendOtpService = async(body,lang)=>{
     await expire({ key:resendTrialKey(email), ttl: RESEND_WINDOW_SECONDS });
   }
   await expire({ key: profileDataKey(email), ttl: PROFILE_TTL_SECONDS });
+}
+
+
+/* ============================== forgot / reset password ============================== */
+
+const sendResetCode = async(email)=>{
+  const user = await findOne({model:UserModel , filter:{email}})
+  // unknown email, or a Google account (it has no password to reset)
+  if(user?.provider !== providerEnum.SYSTEM) return
+
+  const code = generateCode()
+  await set({ key:resetCodeKey(email), value:await hash({plainText:code}), ttl:RESET_CODE_TTL_SECONDS })
+  // a new code gets a fresh set of attempts
+  await remove({key:resetAttemptsKey(email)})
+  await sendEmail({
+    to:email,
+    subject:"Reset your password",
+    html:resetPasswordTemplate(email, code, RESET_CODE_TTL_SECONDS / 60),
+  })
+}
+
+/**
+ * Must not reveal whether an account exists:
+ * - the per-email limits are counted for every address and never produce an error
+ * - the lookup + email run in the background, so the response takes the same time either way
+ */
+export const forgotPasswordService = async({email})=>{
+  const cooldown = await consume({ key: rateLimitKey("reset-cooldown", email), windowSec: RESET_COOLDOWN_SECONDS, max: 1 })
+  if(!cooldown.allowed) return
+  const hourly = await consume({ key: rateLimitKey("reset-emails", email), windowSec: 60 * 60, max: MAX_RESET_EMAILS_PER_HOUR })
+  if(!hourly.allowed) return
+
+  sendResetCode(email).catch((error)=>logger.error("password reset email failed:", error.message))
+}
+
+/**
+ * Every failure (no account, no code, expired, wrong, too many tries) is the same error.
+ * Success changes the password and ends every existing session.
+ */
+export const resetPasswordService = async({email , otp , password}, lang, ipHash)=>{
+  const invalid = ()=> new BadRequestException(t("INVALID_RESET_CODE",lang), lang)
+  const codeKey = resetCodeKey(email)
+  const storedCode = await get({key:codeKey})
+
+  // counted BEFORE comparing (atomic), same as confirm-otp
+  const { count } = await consume({ key: resetAttemptsKey(email), windowSec: RESET_CODE_TTL_SECONDS, max: MAX_OTP_ATTEMPTS })
+  if(count > MAX_OTP_ATTEMPTS) throw invalid()
+
+  // bcrypt runs even without a code, so timing says nothing about the account
+  const isMatched = await compare({plainText:otp , hashText:storedCode || DUMMY_HASH})
+  if(!storedCode || !isMatched){
+    if(count >= MAX_OTP_ATTEMPTS) await remove({key:codeKey})
+    throw invalid()
+  }
+
+  const hashedPassword = await hash({plainText:password})
+  // DEL succeeds for only one of several parallel requests -> the code works once
+  if(await remove({key:codeKey}) !== 1) throw invalid()
+
+  const result = await updateOne({
+    model:UserModel,
+    filter:{email , provider:providerEnum.SYSTEM},
+    update:{ password:hashedPassword , credentialsChangedAt:new Date() },
+  })
+  if(!result.matchedCount) throw invalid()
+
+  await remove({key:resetAttemptsKey(email)})
+  // the person proved they own the email: lift the login lock for this IP
+  await remove({key:loginFailsKey(email , ipHash)})
 }

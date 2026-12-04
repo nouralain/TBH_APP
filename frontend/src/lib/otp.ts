@@ -21,6 +21,27 @@ export const otpSecondsLeft = (email: string) => {
   }
 };
 
+/* password reset: only the "ask again" cooldown (RESET_COOLDOWN_SECONDS in auth.services.js) */
+export const RESET_COOLDOWN_SECONDS = 60;
+
+const resetKey = (email: string) => `tbh.resetSentAt:${email}`;
+
+export const markResetSent = (email: string) => {
+  try {
+    sessionStorage.setItem(resetKey(email), String(Date.now()));
+  } catch {}
+};
+
+export const resetCooldownLeft = (email: string) => {
+  try {
+    const sentAt = Number(sessionStorage.getItem(resetKey(email)));
+    if (!sentAt) return 0;
+    return Math.max(0, RESET_COOLDOWN_SECONDS - Math.floor((Date.now() - sentAt) / 1000));
+  } catch {
+    return 0;
+  }
+};
+
 export const clearOtp = (email: string) => {
   try {
     sessionStorage.removeItem(key(email));

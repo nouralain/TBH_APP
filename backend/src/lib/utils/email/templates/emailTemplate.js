@@ -19,3 +19,9 @@
     </body>
     </html>
   `
+
+// same layout as the sign-up code, different heading and wording
+export const resetPasswordTemplate = (email, code, validMinutes) =>
+    sendOtpTemplate(email, code, validMinutes)
+      .replace("Verification Code", "Reset your password")
+      .replace("complete your verification", "choose a new password")
