@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
+  // the browser only talks to this origin: /api is forwarded to the API, so the auth cookies stay same-site
+  async rewrites() {
+    const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:3000";
+    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
+  },
 };
 
 export default nextConfig;
