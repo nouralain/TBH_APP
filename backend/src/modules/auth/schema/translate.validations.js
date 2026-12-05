@@ -101,7 +101,7 @@ export const validationTranslation = {
     },
     otp: {
         len: {
-            [languagesEnum.AR]: "رمز التأكيد 6 ارقام فقط",
+            [languagesEnum.AR]: "يجب أن يتكون رمز التحقق من 6 أرقام",
            [languagesEnum.EN]: "OTP must be 6 numbers"
         }
     }
