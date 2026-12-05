@@ -1,7 +1,7 @@
 export const translations ={
     USER_DELETED:{
         EN:"User deleted successfully",
-        AR:"تم ازاله المستخدم بنجاح"
+        AR:"تم حذف الحساب بنجاح"
     },
     USER_UPDATED:{
         EN:"User Updated successfully",
@@ -49,10 +49,10 @@ export const translations ={
     },
     LOGIN_AGAIN: {
         EN: "For your safety, log out, sign in again, then delete your account",
-        AR: "لحمايتك، سجّل الخروج ثم ادخل من جديد قبل حذف الحساب"
+        AR: "لحمايتك، سجّل الخروج ثم سجّل الدخول من جديد قبل حذف الحساب"
     },
     ALL_DEVICES_INVALID: {
         EN: "allDevices must be true or false",
-        AR: "يجب أن تكون قيمة allDevices صح أو خطأ"
+        AR: "يجب أن تكون قيمة allDevices true أو false"
     }
 }

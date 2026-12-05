@@ -33,23 +33,23 @@ export const validationTranslation = {
     receiverId: {
       required: {
        [languagesEnum.EN]: "Send the receiver as receiverId or receiverUsername (only one of them)",
-       [languagesEnum.AR]: "أرسل المستقبل باستخدام receiverId أو receiverUsername (واحد فقط)"
+       [languagesEnum.AR]: "حدّد المستلم باستخدام receiverId أو receiverUsername (أحدهما فقط)"
       },
       invalid: {
        [languagesEnum.EN]: "Invalid receiver ID",
-       [languagesEnum.AR]: "معرف المستقبل غير صالح"
+       [languagesEnum.AR]: "معرف المستلم غير صالح"
       }
     },
     receiverUsername: {
       invalid: {
        [languagesEnum.EN]: "Invalid receiver username",
-       [languagesEnum.AR]: "اسم المستخدم للمستقبل غير صالح"
+       [languagesEnum.AR]: "اسم مستخدم المستلم غير صالح"
       }
     },
     isAnonymous: {
       invalid: {
        [languagesEnum.EN]: "isAnonymous must be true or false",
-       [languagesEnum.AR]: "يجب أن تكون قيمة isAnonymous صح أو خطأ"
+       [languagesEnum.AR]: "يجب أن تكون قيمة isAnonymous true أو false"
       }
     },
     noteId: {
