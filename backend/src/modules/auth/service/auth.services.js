@@ -7,6 +7,7 @@ import { BadRequestException, ConflictException, TooManyRequestsException, Wrong
 import { t as translate } from "../../../lib/utils/translate.js"
 import { translations } from "../translations.js"
 import Crypto from "node:crypto"
+import { waitUntil } from "@vercel/functions"
 import { sendEmail } from "../../../lib/utils/email/sendEmail.js"
 import { resetPasswordTemplate, sendOtpTemplate } from "../../../lib/utils/email/templates/emailTemplate.js"
 import {  exists, expire, get, incr, remove, set,ttl } from "../../../pkg/services/redis.services.js"
@@ -268,7 +269,8 @@ export const forgotPasswordService = async({email})=>{
   const hourly = await consume({ key: rateLimitKey("reset-emails", email), windowSec: 60 * 60, max: MAX_RESET_EMAILS_PER_HOUR })
   if(!hourly.allowed) return
 
-  sendResetCode(email).catch((error)=>logger.error("password reset email failed:", error.message))
+  // waitUntil: on Vercel the function can be frozen once the response is sent; this keeps it alive until the email is out
+  waitUntil(sendResetCode(email).catch((error)=>logger.error("password reset email failed:", error.message)))
 }
 
 /**
