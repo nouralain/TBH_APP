@@ -1,11 +1,11 @@
 export const translations ={
     EMAIL_EXISTS:{
         EN:"Email Already exists",
-        AR:"الايميل موجود بالفعل"
+        AR:"البريد الإلكتروني مستخدم بالفعل"
     },
     USER_CREATED:{
         EN:"User created successfully",
-        AR:"تم اضافه المستخدم بنجاح"
+        AR:"تم إنشاء الحساب بنجاح"
     },
     INVALID_SIGNUP_SESSION: {
         EN: "Invalid or expired signup session",
@@ -13,11 +13,11 @@ export const translations ={
     },
     INVALID_OTP: {
         EN: "Invalid  OTP code",
-        AR: "رمز التحقق غير صحيح "
+        AR: "رمز التحقق غير صحيح"
     },
     EXPIRED_OTP: {
         EN: "Expired OTP code please try again",
-        AR: " انتهت صلاحيه رمز التحقق يرجي المحاوله مره اخري"
+        AR: "انتهت صلاحية رمز التحقق، يرجى المحاولة مرة أخرى"
     },
     OTP_ALREADY_SENT: {
         EN: "An OTP has already been sent. Please wait before requesting a new one.",
